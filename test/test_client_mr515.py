@@ -1,8 +1,8 @@
 from unittest import TestCase, main
 from unittest.mock import MagicMock, patch
 
-from tplinkrouterc6u.client.c80 import TplinkC80Router
-from tplinkrouterc6u.client.mr515 import TplinkMR515Router
+from tplinkrouterc6w.client.c80 import TplinkC80Router
+from tplinkrouterc6w.client.mr515 import TplinkMR515Router
 
 
 class TestMR515LTEStatus(TestCase):

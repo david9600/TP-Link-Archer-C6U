@@ -3,7 +3,7 @@ from hashlib import sha256
 from unittest import main, TestCase
 from unittest.mock import patch, Mock
 
-from tplinkrouterc6u import (
+from tplinkrouterc6w import (
     TplinkRouterSG,
     ClientException,
     ClientError,
@@ -82,7 +82,7 @@ class TestTplinkRouterSGUnit(TestCase):
         self.assertGreater(len(sign), 0)
         self.assertEqual(len(sign) % 128, 0)
 
-    @patch('tplinkrouterc6u.client.sg.post')
+    @patch('tplinkrouterc6w.client.sg.post')
     def test_check_sg_certification_match(self, mock_post: Mock) -> None:
         response = Mock()
         response.json.return_value = {
@@ -100,7 +100,7 @@ class TestTplinkRouterSGUnit(TestCase):
         call_args = mock_post.call_args
         self.assertIn('device_config', call_args[0][0])
 
-    @patch('tplinkrouterc6u.client.sg.post')
+    @patch('tplinkrouterc6w.client.sg.post')
     def test_check_sg_certification_no_match(self, mock_post: Mock) -> None:
         response = Mock()
         response.json.return_value = {
@@ -115,7 +115,7 @@ class TestTplinkRouterSGUnit(TestCase):
 
         self.assertFalse(result)
 
-    @patch('tplinkrouterc6u.client.sg.post')
+    @patch('tplinkrouterc6w.client.sg.post')
     def test_authorize_success(self, mock_post: Mock) -> None:
         pwd_keys_response = Mock()
         pwd_keys_response.json.return_value = {
@@ -171,7 +171,7 @@ class TestTplinkRouterSGUnit(TestCase):
         third_call = mock_post.call_args_list[2]
         self.assertIn('login?form=login', third_call[0][0])
 
-    @patch('tplinkrouterc6u.client.sg.post')
+    @patch('tplinkrouterc6w.client.sg.post')
     def test_authorize_failure(self, mock_post: Mock) -> None:
         pwd_keys_response = Mock()
         pwd_keys_response.json.return_value = {
@@ -216,7 +216,7 @@ class TestTplinkRouterSGUnit(TestCase):
         self.assertIn('invalid password', str(context.exception))
         self.assertFalse(client._logged)
 
-    @patch('tplinkrouterc6u.client.sg.post')
+    @patch('tplinkrouterc6w.client.sg.post')
     def test_authorize_failure_top_level_errorcode(self, mock_post: Mock) -> None:
         """BE600-style lockout puts errorcode at the top level (#262)."""
         pwd_keys_response = Mock()
@@ -272,7 +272,7 @@ class TestTplinkRouterSGUnit(TestCase):
         self.assertEqual(client._hash, expected_hash)
         self.assertNotEqual(client._hash, admin_hash)
 
-    @patch('tplinkrouterc6u.client.sg.post')
+    @patch('tplinkrouterc6w.client.sg.post')
     def test_request_hmac_signature(self, mock_post: Mock) -> None:
         """Verify non-login requests use HMAC-SHA256 signature."""
         client = TplinkRouterSG('http://192.168.0.1', 'testpassword')
@@ -309,7 +309,7 @@ class TestTplinkRouterSGUnit(TestCase):
         # Hash should have been updated to SHA256 of the encrypted data
         self.assertNotEqual(client._hash, 'fakehash')
 
-    @patch('tplinkrouterc6u.client.sg.post')
+    @patch('tplinkrouterc6w.client.sg.post')
     def test_request_error_includes_decrypted_body(self, mock_post: Mock) -> None:
         client = TplinkRouterSG('http://192.168.0.1', 'testpassword')
         client._logged = True
@@ -335,7 +335,7 @@ class TestTplinkRouterSGUnit(TestCase):
         self.assertIn('Decrypted response', str(ctx.exception))
         self.assertIn('attempt to index global mode', str(ctx.exception))
 
-    @patch('tplinkrouterc6u.client.sg.post')
+    @patch('tplinkrouterc6w.client.sg.post')
     def test_request_write_dict_body(self, mock_post: Mock) -> None:
         """Verify that WRITE requests use dictionary format for BE-series compatibility."""
         client = TplinkRouterSG('http://192.168.0.1', 'testpassword')
@@ -364,7 +364,7 @@ class TestTplinkRouterSGUnit(TestCase):
         headers = call_kwargs[1]['headers']
         self.assertEqual(headers.get('Content-Type'), 'application/x-www-form-urlencoded')
 
-    @patch('tplinkrouterc6u.client.sg.post')
+    @patch('tplinkrouterc6w.client.sg.post')
     def test_request_read_content_type_header(self, mock_post: Mock) -> None:
         """Regression test: BE3600 rejects READ requests missing Content-Type.
 
@@ -427,7 +427,7 @@ class TestTplinkRouterSGUnit(TestCase):
         captured['headers'] = mock_post.call_args[1]['headers']
         return captured
 
-    @patch('tplinkrouterc6u.client.sg.post')
+    @patch('tplinkrouterc6w.client.sg.post')
     def test_request_read_keeps_params_absent_from_path(self, mock_post: Mock) -> None:
         client = self._logged_in_client()
         sent = self._make_request(mock_post, client,
@@ -436,7 +436,7 @@ class TestTplinkRouterSGUnit(TestCase):
         self.assertEqual(sent['data'], 'operation=read')
         self.assertEqual(sent['path'], 'admin/vpn?form=enable')
 
-    @patch('tplinkrouterc6u.client.sg.post')
+    @patch('tplinkrouterc6w.client.sg.post')
     def test_request_read_drops_params_duplicated_in_path(self, mock_post: Mock) -> None:
         """Regression test: a param present in both the path query string and
         the body is rejected by the router as a duplicate, breaking every
@@ -449,7 +449,7 @@ class TestTplinkRouterSGUnit(TestCase):
         self.assertEqual(sent['data'], '')
         self.assertEqual(sent['path'], 'admin/firmware?form=upgrade&operation=read')
 
-    @patch('tplinkrouterc6u.client.sg.post')
+    @patch('tplinkrouterc6w.client.sg.post')
     def test_request_read_drops_only_duplicated_params(self, mock_post: Mock) -> None:
         client = self._logged_in_client()
         sent = self._make_request(mock_post, client,
@@ -458,7 +458,7 @@ class TestTplinkRouterSGUnit(TestCase):
 
         self.assertEqual(sent['data'], 'extra=1')
 
-    @patch('tplinkrouterc6u.client.sg.post')
+    @patch('tplinkrouterc6w.client.sg.post')
     def test_request_write_body_untouched_when_no_path_conflict(self, mock_post: Mock) -> None:
         """Writes with no overlapping path keys keep the plaintext body as-is."""
         client = self._logged_in_client()
@@ -469,7 +469,7 @@ class TestTplinkRouterSGUnit(TestCase):
         self.assertEqual(sent['data'], 'operation=write&enable=on')
         self.assertEqual(sent['path'], 'admin/vpn?form=enable')
 
-    @patch('tplinkrouterc6u.client.sg.post')
+    @patch('tplinkrouterc6w.client.sg.post')
     def test_request_write_strips_conflicting_path_params(self, mock_post: Mock) -> None:
         """set_vpn-style writes: base URLs embed operation=read, body has write.
 
@@ -486,7 +486,7 @@ class TestTplinkRouterSGUnit(TestCase):
         self.assertEqual(sent['data'], 'operation=write&enabled=on')
         self.assertEqual(sent['path'], 'admin/openvpn?form=config')
 
-    @patch('tplinkrouterc6u.client.sg.post')
+    @patch('tplinkrouterc6w.client.sg.post')
     def test_request_keeps_body_when_path_value_differs(self, mock_post: Mock) -> None:
         """Differing values for the same key must not drop the body operation."""
         client = self._logged_in_client()
@@ -571,7 +571,7 @@ class TestTplinkRouterSGSession(TestCase):
         response.json.side_effect = ValueError('not json')
         response.text = 'not json'
         response.headers = {}
-        with patch('tplinkrouterc6u.client.sg.post', return_value=response):
+        with patch('tplinkrouterc6w.client.sg.post', return_value=response):
             with self.assertRaises(ClientError):
                 client.request('admin/status?form=all', 'operation=read')
 

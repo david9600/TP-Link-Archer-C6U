@@ -7,11 +7,11 @@ from urllib import parse
 from ipaddress import IPv4Address
 from macaddress import EUI48
 from requests.exceptions import ConnectTimeout, ReadTimeout
-from tplinkrouterc6u.common.dataclass import Firmware, Status, Device
-from tplinkrouterc6u import Connection, ClientException, ClientError
-from tplinkrouterc6u.client.deco import TPLinkDecoClient
-from tplinkrouterc6u.client.deco_e4r import TplinkDecoE4RRouter
-from tplinkrouterc6u.provider import TplinkRouterProvider
+from tplinkrouterc6w.common.dataclass import Firmware, Status, Device
+from tplinkrouterc6w import Connection, ClientException, ClientError
+from tplinkrouterc6w.client.deco import TPLinkDecoClient
+from tplinkrouterc6w.client.deco_e4r import TplinkDecoE4RRouter
+from tplinkrouterc6w.provider import TplinkRouterProvider
 
 
 # A synthetic RSA-512 public modulus (borrowed from the RE330 test fixtures) so the
@@ -217,7 +217,7 @@ class TestTplinkDecoE4RRouter(TestCase):
         client = TplinkDecoE4RRouter('http://192.168.0.1', 'pwd')
         self.assertEqual(client.timeout, TPLinkDecoClient._DEFAULT_TIMEOUT)
 
-    @patch('tplinkrouterc6u.client.deco.sleep')
+    @patch('tplinkrouterc6w.client.deco.sleep')
     def test_request_retries_on_connect_timeout(self, mock_sleep):
         client = TplinkDecoE4RRouterTest('', 'pwd')
         client.authorize()
@@ -239,7 +239,7 @@ class TestTplinkDecoE4RRouter(TestCase):
         self.assertEqual(result['cpu_usage'], 0.1)
         self.assertEqual(mock_sleep.call_count, 2)
 
-    @patch('tplinkrouterc6u.client.deco.sleep')
+    @patch('tplinkrouterc6w.client.deco.sleep')
     def test_request_retries_on_read_timeout(self, mock_sleep):
         client = TplinkDecoE4RRouterTest('', 'pwd')
         client.authorize()

@@ -1,6 +1,6 @@
 from unittest import TestCase, main
 
-from tplinkrouterc6u.common.helper import escape_act_attr_value, unescape_act_attr_value
+from tplinkrouterc6w.common.helper import escape_act_attr_value, unescape_act_attr_value
 
 
 class TestActAttrValueEscaping(TestCase):

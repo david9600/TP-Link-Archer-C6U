@@ -1,9 +1,9 @@
 from unittest import TestCase, main
 from unittest.mock import Mock
 
-from tplinkrouterc6u import PortStatus, TPLinkSG108EClient
-from tplinkrouterc6u.client.sg108e import parse_script_variables
-from tplinkrouterc6u.common.exception import ClientError
+from tplinkrouterc6w import PortStatus, TPLinkSG108EClient
+from tplinkrouterc6w.client.sg108e import parse_script_variables
+from tplinkrouterc6w.common.exception import ClientError
 
 
 class TestSG108EParser(TestCase):

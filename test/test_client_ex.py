@@ -2,7 +2,7 @@ from unittest import main, TestCase
 from datetime import datetime
 from macaddress import EUI48
 from ipaddress import IPv4Address
-from tplinkrouterc6u import (
+from tplinkrouterc6w import (
     TPLinkEXClient,
     TPLinkEXClientGCMOAEP,
     Connection,
@@ -19,8 +19,8 @@ from tplinkrouterc6u import (
     SMS,
     ServingCell,
 )
-from tplinkrouterc6u.common.encryption import EncryptionWrapperMRGCMOAEP
-from tplinkrouterc6u.provider import TplinkRouterProvider
+from tplinkrouterc6w.common.encryption import EncryptionWrapperMRGCMOAEP
+from tplinkrouterc6w.provider import TplinkRouterProvider
 
 
 class TestTPLinkEXClient(TestCase):

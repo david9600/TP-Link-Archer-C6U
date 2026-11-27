@@ -4,14 +4,14 @@ from unittest.mock import Mock, patch
 
 from requests.exceptions import RequestException
 
-from tplinkrouterc6u.discovery import discover_router, DetectionError, DetectionResult
-from tplinkrouterc6u.provider import TplinkRouterProvider
-from tplinkrouterc6u.client.ax72 import TplinkRouterAX72
-from tplinkrouterc6u.client.c6u import TplinkRouter
+from tplinkrouterc6w.discovery import discover_router, DetectionError, DetectionResult
+from tplinkrouterc6w.provider import TplinkRouterProvider
+from tplinkrouterc6w.client.ax72 import TplinkRouterAX72
+from tplinkrouterc6w.client.c6u import TplinkRouter
 
 
 class TestPassiveDiscovery(TestCase):
-    @patch('tplinkrouterc6u.discovery.post')
+    @patch('tplinkrouterc6w.discovery.post')
     def test_sg_certification_never_sends_credentials(self, post):
         response = Mock()
         response.json.return_value = {
@@ -26,7 +26,7 @@ class TestPassiveDiscovery(TestCase):
                           'Content-Type': 'application/x-www-form-urlencoded'})
         self.assertEqual(post.call_args.kwargs['timeout'], 5)
 
-    @patch('tplinkrouterc6u.discovery.post')
+    @patch('tplinkrouterc6w.discovery.post')
     def test_eu_ce_red_certification(self, post):
         response = Mock()
         response.json.return_value = {
@@ -37,7 +37,7 @@ class TestPassiveDiscovery(TestCase):
         self.assertEqual(result.confidence, 'high')
         self.assertEqual(post.call_count, 1)
 
-    @patch('tplinkrouterc6u.discovery.post')
+    @patch('tplinkrouterc6w.discovery.post')
     def test_v1_11_uses_read_only_key_length(self, post):
         config = Mock()
         config.json.return_value = {'data': {'certification': []}}
@@ -55,7 +55,7 @@ class TestPassiveDiscovery(TestCase):
         self.assertTrue(all(call.kwargs['params'] == {'operation': 'read'}
                             for call in post.call_args_list[1:]))
 
-    @patch('tplinkrouterc6u.discovery.post')
+    @patch('tplinkrouterc6w.discovery.post')
     def test_classic_key(self, post):
         config, auth, keys = Mock(), Mock(), Mock()
         config.json.return_value = {'data': {}}
@@ -65,7 +65,7 @@ class TestPassiveDiscovery(TestCase):
         post.side_effect = [config, auth, keys]
         self.assertEqual(discover_router('router').client_name, 'TplinkRouter')
 
-    @patch('tplinkrouterc6u.discovery.post')
+    @patch('tplinkrouterc6w.discovery.post')
     def test_512bit_auth_key_without_sg_cert_fails_closed(self, post):
         """512-bit auth is shared by SG (incl. cert-less BE600) and AX72."""
         config, auth = Mock(), Mock()
@@ -78,7 +78,7 @@ class TestPassiveDiscovery(TestCase):
         self.assertIn('ambiguous', result.evidence)
         self.assertEqual(post.call_count, 2)
 
-    @patch('tplinkrouterc6u.discovery.post')
+    @patch('tplinkrouterc6w.discovery.post')
     def test_sg_sized_auth_key_without_config_fails_closed(self, post):
         """Do not guess AX72/SG when device_config could not be read."""
         auth = Mock()
@@ -89,7 +89,7 @@ class TestPassiveDiscovery(TestCase):
         self.assertEqual(result.confidence, 'unknown')
         self.assertEqual(post.call_count, 2)
 
-    @patch('tplinkrouterc6u.discovery.post')
+    @patch('tplinkrouterc6w.discovery.post')
     def test_unknown_key_fails_closed(self, post):
         config, auth, keys = Mock(), Mock(), Mock()
         config.json.return_value = {'data': {}}
@@ -102,7 +102,7 @@ class TestPassiveDiscovery(TestCase):
     @patch.object(TplinkRouterProvider, 'discover')
     def test_unknown_router_never_attempts_authentication(self, discover):
         discover.return_value = DetectionResult(None, 'unknown', 'no match')
-        with patch('tplinkrouterc6u.client.sg.TplinkRouterSG.authorize') as auth:
+        with patch('tplinkrouterc6w.client.sg.TplinkRouterSG.authorize') as auth:
             with self.assertRaises(DetectionError):
                 TplinkRouterProvider.get_client_safe('router', 'bad-password')
             auth.assert_not_called()
@@ -111,7 +111,7 @@ class TestPassiveDiscovery(TestCase):
     def test_auth_failure_does_not_try_another_client(self, discover):
         discover.return_value = DetectionResult(
             'TplinkRouterSG', 'high', 'SG certification')
-        with patch('tplinkrouterc6u.client.sg.TplinkRouterSG.authorize',
+        with patch('tplinkrouterc6w.client.sg.TplinkRouterSG.authorize',
                    side_effect=RuntimeError('invalid password')) as auth:
             with self.assertRaisesRegex(RuntimeError, 'invalid password'):
                 TplinkRouterProvider.get_client_safe('router', 'bad-password')

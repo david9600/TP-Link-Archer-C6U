@@ -4,7 +4,7 @@ from json import loads, dumps
 from macaddress import EUI48
 from ipaddress import IPv4Address
 from requests.exceptions import ConnectTimeout, ConnectionError, ReadTimeout
-from tplinkrouterc6u import (
+from tplinkrouterc6w import (
     TPLinkDecoClient,
     Connection,
     Firmware,
@@ -978,7 +978,7 @@ class TestTPLinkDecoClient(TestCase):
         client = TPLinkDecoClient('http://192.168.0.1', 'pwd')
         self.assertEqual(client.timeout, 60)
 
-    @patch('tplinkrouterc6u.client.deco.sleep')
+    @patch('tplinkrouterc6w.client.deco.sleep')
     def test_retry_request_retries_read_timeout(self, mock_sleep: Mock) -> None:
         client = TPLinkDecoClient('http://192.168.0.1', 'pwd')
         attempts = {'count': 0}
@@ -995,7 +995,7 @@ class TestTPLinkDecoClient(TestCase):
         mock_sleep.assert_any_call(2)
         mock_sleep.assert_any_call(4)
 
-    @patch('tplinkrouterc6u.client.deco.sleep')
+    @patch('tplinkrouterc6w.client.deco.sleep')
     def test_retry_request_retries_connect_timeout(self, mock_sleep: Mock) -> None:
         client = TPLinkDecoClient('http://192.168.0.1', 'pwd')
         attempts = {'count': 0}
@@ -1010,7 +1010,7 @@ class TestTPLinkDecoClient(TestCase):
         self.assertEqual(attempts['count'], 2)
         mock_sleep.assert_called_once_with(2)
 
-    @patch('tplinkrouterc6u.client.deco.sleep')
+    @patch('tplinkrouterc6w.client.deco.sleep')
     def test_authorize_timeout_hint_after_retries(self, mock_sleep: Mock) -> None:
         client = TPLinkDecoClient('http://192.168.0.1', 'pwd')
         with patch.object(client, '_authorize_fresh', side_effect=ReadTimeout('hung login')):
@@ -1020,7 +1020,7 @@ class TestTPLinkDecoClient(TestCase):
         self.assertIn('reboot', str(ctx.exception).lower())
         self.assertEqual(mock_sleep.call_count, 2)
 
-    @patch('tplinkrouterc6u.client.deco.sleep')
+    @patch('tplinkrouterc6w.client.deco.sleep')
     def test_authorize_resets_session_each_attempt(self, mock_sleep: Mock) -> None:
         client = TPLinkDecoClient('http://192.168.0.1', 'pwd')
         client._logged = True
@@ -1044,7 +1044,7 @@ class TestTPLinkDecoClient(TestCase):
             self.assertEqual(state, (False, '', '', ''))
 
     def test_request_reauths_after_client_error(self) -> None:
-        from tplinkrouterc6u.client.c6u import TplinkRequest
+        from tplinkrouterc6w.client.c6u import TplinkRequest
 
         calls = {'request': 0, 'authorize': 0}
         client = TPLinkDecoClient('http://192.168.0.1', 'pwd')

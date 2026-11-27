@@ -5,10 +5,10 @@ from urllib.parse import parse_qs
 from requests.exceptions import ConnectionError, Timeout
 from macaddress import EUI48
 
-from tplinkrouterc6u import (
+from tplinkrouterc6w import (
     TplinkRE813XERouter, Connection, Firmware, Status, IPv4Status, WifiStatus, RepeaterStatus,
 )
-from tplinkrouterc6u.common.exception import ClientException, ClientError
+from tplinkrouterc6w.common.exception import ClientException, ClientError
 
 
 # Captured from a live RE700X v1.0 (firmware 1.3.15 Build 20251124) in repeater mode.
@@ -123,8 +123,8 @@ class TestTplinkRE813XERouter(TestCase):
         client = TplinkRE813XERouter('http://192.168.0.1', password)
         self.assertEqual(client._get_encrypted_password(), password)
 
-    @patch('tplinkrouterc6u.client.re813xe.EncryptionWrapper.rsa_encrypt', return_value='enc' * 70)
-    @patch('tplinkrouterc6u.client.re813xe.post')
+    @patch('tplinkrouterc6w.client.re813xe.EncryptionWrapper.rsa_encrypt', return_value='enc' * 70)
+    @patch('tplinkrouterc6w.client.re813xe.post')
     def test_get_encrypted_password_encrypts_plaintext(self, mock_post, mock_rsa) -> None:
         response = Mock()
         response.json.return_value = {'data': {'password': ['nnhex', '10001']}}
@@ -136,7 +136,7 @@ class TestTplinkRE813XERouter(TestCase):
         self.assertIn('operation=read', mock_post.call_args.args[0])
         mock_rsa.assert_called_once_with('secret', 'nnhex', '10001')
 
-    @patch('tplinkrouterc6u.client.re813xe.post', side_effect=OSError('unreachable'))
+    @patch('tplinkrouterc6w.client.re813xe.post', side_effect=OSError('unreachable'))
     def test_get_encrypted_password_wraps_errors(self, _mock_post) -> None:
         client = TplinkRE813XERouter('http://192.168.0.1', 'secret')
         with self.assertRaises(ClientException) as ctx:
@@ -150,7 +150,7 @@ class TestTplinkRE813XERouter(TestCase):
         self.assertFalse(TplinkRE813XERouter._str2bool('off'))
         self.assertIsNone(TplinkRE813XERouter._str2bool(None))
 
-    @patch('tplinkrouterc6u.client.re813xe.post')
+    @patch('tplinkrouterc6w.client.re813xe.post')
     def test_authorize_sets_tokens(self, mock_post) -> None:
         response = Mock()
         response.text = '{"success":true}'
@@ -167,7 +167,7 @@ class TestTplinkRE813XERouter(TestCase):
         mock_post.assert_called_once()
         self.assertIn('password=' + 'x' * 200, mock_post.call_args.kwargs['data'])
 
-    @patch('tplinkrouterc6u.client.re813xe.post')
+    @patch('tplinkrouterc6w.client.re813xe.post')
     def test_authorize_skips_login_when_already_logged_in(self, mock_post) -> None:
         client = self._client()
         client._get_encrypted_password = Mock(  # type: ignore[method-assign]
@@ -177,8 +177,8 @@ class TestTplinkRE813XERouter(TestCase):
         self.assertTrue(client._logged)
         self.assertEqual(client._stok, 'stok-token')
 
-    @patch('tplinkrouterc6u.client.re813xe.EncryptionWrapper.rsa_encrypt', return_value='cipherhex')
-    @patch('tplinkrouterc6u.client.re813xe.post')
+    @patch('tplinkrouterc6w.client.re813xe.EncryptionWrapper.rsa_encrypt', return_value='cipherhex')
+    @patch('tplinkrouterc6w.client.re813xe.post')
     def test_authorize_encrypts_plaintext_before_login(self, mock_post, mock_rsa) -> None:
         key_response = Mock()
         key_response.json.return_value = {'data': {'password': ['nn', 'ee']}}
@@ -981,7 +981,7 @@ class TestTplinkRE813XERouter(TestCase):
         self.assertIsInstance(repeater.mesh_sync_status, str)
 
     def test_provider_registers_before_c5400x(self) -> None:
-        from tplinkrouterc6u import TplinkRouterProvider, TplinkC5400XRouter
+        from tplinkrouterc6w import TplinkRouterProvider, TplinkC5400XRouter
         clients = list(TplinkRouterProvider.get_clients().keys())
         self.assertLess(
             clients.index(TplinkRE813XERouter.__name__),

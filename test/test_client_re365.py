@@ -10,10 +10,10 @@ from unittest.mock import Mock, call, patch
 
 from requests.exceptions import HTTPError
 
-from tplinkrouterc6u import Connection, TplinkRE365Router
-from tplinkrouterc6u.client.re365 import devices_from_wireless_grid
-from tplinkrouterc6u.common.exception import AuthorizeError, ClientException
-from tplinkrouterc6u.provider import TplinkRouterProvider
+from tplinkrouterc6w import Connection, TplinkRE365Router
+from tplinkrouterc6w.client.re365 import devices_from_wireless_grid
+from tplinkrouterc6w.common.exception import AuthorizeError, ClientException
+from tplinkrouterc6w.provider import TplinkRouterProvider
 
 
 class TestRE365Client(unittest.TestCase):

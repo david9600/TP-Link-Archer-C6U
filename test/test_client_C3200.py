@@ -5,7 +5,7 @@ from unittest.mock import patch, Mock
 
 from macaddress import EUI48
 
-from tplinkrouterc6u import (
+from tplinkrouterc6w import (
     TplinkC3200Router,
     Connection,
     Status,
@@ -17,7 +17,7 @@ from tplinkrouterc6u import (
 
 class TestTPLinkC3200Router(TestCase):
 
-    @patch('tplinkrouterc6u.client.c3200.requests.get')
+    @patch('tplinkrouterc6w.client.c3200.requests.get')
     def test_supports_verify_ssl(self, mock_get: Mock) -> None:
         mock_get.return_value = Mock(status_code=200, text='<title>Archer C3200</title>')
         client = TplinkC3200Router('https://192.168.1.1', 'password', verify_ssl=False, timeout=5)
@@ -25,7 +25,7 @@ class TestTPLinkC3200Router(TestCase):
         self.assertTrue(client.supports())
         mock_get.assert_called_once_with('https://192.168.1.1', timeout=5, verify=False)
 
-    @patch('tplinkrouterc6u.client.c3200.requests.get')
+    @patch('tplinkrouterc6w.client.c3200.requests.get')
     def test_supports_verify_ssl_true(self, mock_get: Mock) -> None:
         mock_get.return_value = Mock(status_code=200, text='<title>Archer C3200</title>')
         client = TplinkC3200Router('https://192.168.1.1', 'password', verify_ssl=True, timeout=7)
@@ -33,7 +33,7 @@ class TestTPLinkC3200Router(TestCase):
         self.assertTrue(client.supports())
         mock_get.assert_called_once_with('https://192.168.1.1', timeout=7, verify=True)
 
-    @patch('tplinkrouterc6u.client.c3200.requests.Session')
+    @patch('tplinkrouterc6w.client.c3200.requests.Session')
     def test_authorize_sets_session_verify(self, mock_session_cls: Mock) -> None:
         session = Mock()
         session.post.return_value = Mock(status_code=200, text='')

@@ -1,9 +1,9 @@
 from unittest import TestCase, main
 from unittest.mock import Mock
 
-from tplinkrouterc6u.client.vr1200v import TplinkVR1200vRouter
-from tplinkrouterc6u.common.dataclass import Firmware
-from tplinkrouterc6u.common.exception import ClientException
+from tplinkrouterc6w.client.vr1200v import TplinkVR1200vRouter
+from tplinkrouterc6w.common.dataclass import Firmware
+from tplinkrouterc6w.common.exception import ClientException
 
 
 class TestTplinkVR1200vBackup(TestCase):

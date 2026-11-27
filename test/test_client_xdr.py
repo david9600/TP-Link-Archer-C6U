@@ -4,13 +4,13 @@ from unittest import TestCase, main
 
 from macaddress import EUI48
 
-from tplinkrouterc6u import IPv4Status
-from tplinkrouterc6u.client.xdr import TPLinkXDRClient
-from tplinkrouterc6u.common.dataclass import (Device, Firmware, IPv4DHCPLease,
+from tplinkrouterc6w import IPv4Status
+from tplinkrouterc6w.client.xdr import TPLinkXDRClient
+from tplinkrouterc6w.common.dataclass import (Device, Firmware, IPv4DHCPLease,
                                               IPv4Reservation, Status)
-from tplinkrouterc6u.common.exception import ClientException
-from tplinkrouterc6u.common.helper import get_ip, get_mac
-from tplinkrouterc6u.common.package_enum import Connection
+from tplinkrouterc6w.common.exception import ClientException
+from tplinkrouterc6w.common.helper import get_ip, get_mac
+from tplinkrouterc6w.common.package_enum import Connection
 
 
 class TestTPLinkXDRClient(TestCase):

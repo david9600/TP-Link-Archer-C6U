@@ -6,7 +6,7 @@ from urllib.parse import parse_qsl
 from Crypto.Cipher import PKCS1_v1_5
 from Crypto.PublicKey import RSA
 from Crypto.Util.number import bytes_to_long, long_to_bytes
-from tplinkrouterc6u import (
+from tplinkrouterc6w import (
     TplinkC1200Router,
     WifiOffPeriod,
     Connection,
@@ -408,7 +408,7 @@ class TestTPLinkC1200Client(TestCase):
         client.set_led_night_mode(False)
         self.assertEqual(client.writes, ["operation=write&enable=on", "operation=write&enable=off"])
 
-    @patch('tplinkrouterc6u.client.c6u.post')
+    @patch('tplinkrouterc6w.client.c6u.post')
     def test_request_sends_form_content_type(self, mock_post) -> None:
         response = Mock()
         response.json.return_value = {'success': True, 'data': {'enable': 'off'}}
@@ -424,7 +424,7 @@ class TestTPLinkC1200Client(TestCase):
         self.assertEqual(headers['Content-Type'], 'application/x-www-form-urlencoded')
         self.assertEqual(headers['Referer'], 'http://192.168.0.1/webpages/index.html')
 
-    @patch('tplinkrouterc6u.client.c6u.post')
+    @patch('tplinkrouterc6w.client.c6u.post')
     def test_request_sends_parameters_only_once(self, mock_post) -> None:
         response = Mock()
         response.json.return_value = {'success': True, 'data': {'enable': 'off'}}
@@ -1639,7 +1639,7 @@ class FakeLoginRouter:
 class TestTPLinkC1200Login(TestCase):
     def _authorize(self, router: FakeLoginRouter, password: str) -> TplinkC1200Router:
         client = TplinkC1200Router('http://192.168.0.1', password)
-        with patch('tplinkrouterc6u.client.c1200.post', side_effect=router.post):
+        with patch('tplinkrouterc6w.client.c1200.post', side_effect=router.post):
             client.authorize()
         return client
 
@@ -1664,7 +1664,7 @@ class TestTPLinkC1200Login(TestCase):
         self.assertEqual(router.logins, 2)
         self.assertEqual(router.pwd_reads, 2)
 
-        with patch('tplinkrouterc6u.client.c1200.post', side_effect=router.post):
+        with patch('tplinkrouterc6w.client.c1200.post', side_effect=router.post):
             client.authorize()
         self.assertEqual(router.logins, 3)
 
@@ -1705,7 +1705,7 @@ class TestTPLinkC1200Login(TestCase):
         client = TplinkC1200Router('http://192.168.0.1', password)
 
         with self.assertRaises(AuthorizeError):
-            with patch('tplinkrouterc6u.client.c1200.post', side_effect=router.post):
+            with patch('tplinkrouterc6w.client.c1200.post', side_effect=router.post):
                 client.authorize()
         self.assertFalse(client._pkcs1)
         self.assertEqual(router.logins, 1)

@@ -4,7 +4,7 @@ from macaddress import EUI48
 from ipaddress import IPv4Address, IPv6Address
 from json import dumps, loads
 from urllib.parse import parse_qsl
-from tplinkrouterc6u import (
+from tplinkrouterc6w import (
     TplinkRouter,
     TplinkRouterV1_11,
     Connection,
@@ -26,7 +26,7 @@ from tplinkrouterc6u import (
     BlockedDevice,
     RouterPortStatus,
 )
-from tplinkrouterc6u.common.exception import ClientError
+from tplinkrouterc6w.common.exception import ClientError
 
 
 class TestTPLinkClient(TestCase):
@@ -2983,7 +2983,7 @@ class TestTPLinkClient(TestCase):
                     return loads(response_status)['data']
                 elif path == 'admin/wireless?form=statistics':
                     # Simulate the error that occurs when WiFi is disabled
-                    from tplinkrouterc6u.common.exception import ClientError
+                    from tplinkrouterc6w.common.exception import ClientError
                     raise ClientError('TplinkRouter - An unknown response - Expecting value: line 1 column 1 (char 0)')
                 raise ClientException()
 
@@ -3343,7 +3343,7 @@ class TestTPLinkClient(TestCase):
         do not implement. _decrypt_response must not raise on those — return {} so the
         caller falls through to its standard 'invalid response' handling instead of
         bubbling up an opaque ord()/JSON error."""
-        from tplinkrouterc6u.client.c6u import TplinkEncryption
+        from tplinkrouterc6w.client.c6u import TplinkEncryption
 
         class _Stub(TplinkEncryption):
             def __init__(self):
@@ -3352,7 +3352,7 @@ class TestTPLinkClient(TestCase):
         self.assertEqual(_Stub()._decrypt_response({'data': ''}), {})
         self.assertEqual(_Stub()._decrypt_response({}), {})
 
-    @patch('tplinkrouterc6u.client.c6u.post')
+    @patch('tplinkrouterc6w.client.c6u.post')
     def test_request_error_includes_decrypted_body(self, mock_post) -> None:
         """A non-JSON body that is still AES-encrypted (e.g. an HTTP 500 from a
         Deco/BE-series Lua dispatcher) must surface the decrypted error instead
@@ -3408,7 +3408,7 @@ class TestWifiGeneric(TestCase):
         self.client._logged = True
         self.client._stok = 'mock_stok'
 
-    @patch('tplinkrouterc6u.client.c6u.post')
+    @patch('tplinkrouterc6w.client.c6u.post')
     def test_get_wifi(self, mock_post):
         # Test generic Wi-Fi info retrieval for Guest 2G
         mock_data = {
@@ -3426,7 +3426,7 @@ class TestWifiGeneric(TestCase):
         self.assertEqual(info.ssid, 'Generic_Guest')
         self.assertEqual(info.portal_password, 'password123')
 
-    @patch('tplinkrouterc6u.client.c6u.post')
+    @patch('tplinkrouterc6w.client.c6u.post')
     def test_get_wifi_prefixed(self, mock_post):
         # Test handling of prefixed keys (e.g. from 'all' form)
         mock_data = {
@@ -3440,7 +3440,7 @@ class TestWifiGeneric(TestCase):
         self.assertTrue(info.enable)
         self.assertEqual(info.ssid, 'Host_2G')
 
-    @patch('tplinkrouterc6u.client.c6u.post')
+    @patch('tplinkrouterc6w.client.c6u.post')
     def test_get_wifi_channel_auto(self, mock_post):
         # Firmware returns channel 'auto' for auto-selected channels; must map to None
         mock_data = {
@@ -3456,7 +3456,7 @@ class TestWifiGeneric(TestCase):
         self.assertEqual(info.ssid, 'Host_2G')
         self.assertIsNone(info.channel)
 
-    @patch('tplinkrouterc6u.client.c6u.post')
+    @patch('tplinkrouterc6w.client.c6u.post')
     def test_set_wifi_enhanced(self, mock_post):
         # Verify set_wifi still builds correct data strings
         with patch.object(self.client, 'request') as mock_request:
@@ -3485,7 +3485,7 @@ class TestIPv4ListEnvelope(TestCase):
     first item['mac'] raises TypeError.
     """
 
-    @patch('tplinkrouterc6u.client.c6u.post')
+    @patch('tplinkrouterc6w.client.c6u.post')
     def test_reservations_info_reads_others_from_real_request(self, mock_post: Mock) -> None:
         """request() returns only "data"; max_rules lives in the sibling "others" block."""
         response = Mock()
@@ -3506,7 +3506,7 @@ class TestIPv4ListEnvelope(TestCase):
         response.json.return_value = {'success': True, 'data': []}
         self.assertIsNone(client.get_ipv4_reservations_info().max_rules)
 
-    @patch('tplinkrouterc6u.client.c6u.post')
+    @patch('tplinkrouterc6w.client.c6u.post')
     def test_reservations_info_reads_others_through_aes_decrypt(self, mock_post: Mock) -> None:
         """Classic AES clients keep others inside the decrypted JSON envelope."""
         inner = dumps({
@@ -3525,7 +3525,7 @@ class TestIPv4ListEnvelope(TestCase):
         self.assertEqual(info.max_rules, 32)
         self.assertEqual(info.used, 1)
 
-    @patch('tplinkrouterc6u.client.c6u.TplinkBaseRouter.request')
+    @patch('tplinkrouterc6w.client.c6u.TplinkBaseRouter.request')
     def test_reservations_accept_bare_list(self, mock_request: Mock) -> None:
         mock_request.return_value = [
             {'mac': '02-00-00-00-00-01', 'ip': '10.0.0.1', 'comment': 'a', 'enable': 'on'},
@@ -3535,7 +3535,7 @@ class TestIPv4ListEnvelope(TestCase):
         self.assertEqual(len(result), 1)
         self.assertEqual(str(result[0].macaddr), '02-00-00-00-00-01')
 
-    @patch('tplinkrouterc6u.client.c6u.TplinkBaseRouter.request')
+    @patch('tplinkrouterc6w.client.c6u.TplinkBaseRouter.request')
     def test_reservations_accept_list_envelope(self, mock_request: Mock) -> None:
         mock_request.return_value = {'list': [
             {'mac': '02-00-00-00-00-02', 'ip': '10.0.0.2', 'comment': 'b', 'enable': 'on',
@@ -3546,14 +3546,14 @@ class TestIPv4ListEnvelope(TestCase):
         self.assertEqual(len(result), 1)
         self.assertEqual(str(result[0].macaddr), '02-00-00-00-00-02')
 
-    @patch('tplinkrouterc6u.client.c6u.TplinkBaseRouter.request')
+    @patch('tplinkrouterc6w.client.c6u.TplinkBaseRouter.request')
     def test_reservations_accept_empty_object(self, mock_request: Mock) -> None:
         # AX73 v2 fw 1.3.1 returns {} when no reservations are configured (#216).
         mock_request.return_value = {}
         client = TplinkRouter('http://192.168.0.1', 'password')
         self.assertEqual(client.get_ipv4_reservations(), [])
 
-    @patch('tplinkrouterc6u.client.c6u.TplinkBaseRouter.request')
+    @patch('tplinkrouterc6w.client.c6u.TplinkBaseRouter.request')
     def test_reservations_reject_unknown_shape(self, mock_request: Mock) -> None:
         # A clear error beats TypeError from three frames deeper: the message
         # names the keys actually received, which is what a bug report needs.
@@ -3563,7 +3563,7 @@ class TestIPv4ListEnvelope(TestCase):
             client.get_ipv4_reservations()
         self.assertIn('unexpected', str(ctx.exception))
 
-    @patch('tplinkrouterc6u.client.c6u.TplinkBaseRouter.request')
+    @patch('tplinkrouterc6w.client.c6u.TplinkBaseRouter.request')
     def test_leases_accept_both_shapes(self, mock_request: Mock) -> None:
         lease = {'macaddr': '02-00-00-00-00-03', 'ipaddr': '10.0.0.3',
                  'name': 'n', 'leasetime': '1:00:00'}

@@ -4,10 +4,10 @@ from unittest.mock import Mock, patch
 
 from macaddress import EUI48
 
-from tplinkrouterc6u import (
+from tplinkrouterc6w import (
     TplinkRE235BERouter, TplinkRouter, TplinkRouterProvider, Connection, Status, IPv4Status,
 )
-from tplinkrouterc6u.common.exception import ClientException, ClientError
+from tplinkrouterc6w.common.exception import ClientException, ClientError
 
 HOST = 'http://192.168.0.254'
 REFERER = HOST + '/webpages/index.html'
@@ -71,7 +71,7 @@ class TestTplinkRE235BERouter(TestCase):
         self.assertFalse(client._logged)
         self.assertEqual(client._stok, '')
 
-    @patch('tplinkrouterc6u.client.re235be.post')
+    @patch('tplinkrouterc6w.client.re235be.post')
     def test_request_pwd_and_seq_send_referer(self, mock_post: Mock) -> None:
         mock_post.side_effect = [
             response({'success': True, 'data': {'password': ['AB12', '010001'], 'mode': 'ap', 'username': ''}}),
@@ -92,13 +92,13 @@ class TestTplinkRE235BERouter(TestCase):
             self.assertEqual(call.kwargs['headers']['Referer'], LOGIN_REFERER)
             self.assertEqual(call.kwargs['params'], {'operation': 'read'})
 
-    @patch('tplinkrouterc6u.client.re235be.post', return_value=response(text='<h1>Bad Request</h1>', status_code=400))
+    @patch('tplinkrouterc6w.client.re235be.post', return_value=response(text='<h1>Bad Request</h1>', status_code=400))
     def test_request_pwd_bad_request_raises(self, _mock_post: Mock) -> None:
         client = TplinkRE235BERouter(HOST, 'password')
         with self.assertRaises(ClientException):
             client._request_pwd()
 
-    @patch('tplinkrouterc6u.client.re235be.post', return_value=response(text='<h1>Bad Request</h1>', status_code=400))
+    @patch('tplinkrouterc6w.client.re235be.post', return_value=response(text='<h1>Bad Request</h1>', status_code=400))
     def test_supports_false_without_login_when_keys_fail(self, _mock_post: Mock) -> None:
         client = TplinkRE235BERouter(HOST, 'password')
         client.authorize = Mock()  # type: ignore[method-assign]
@@ -138,7 +138,7 @@ class TestTplinkRE235BERouter(TestCase):
         self.assertFalse(client.supports())
         client.logout.assert_called_once()
 
-    @patch('tplinkrouterc6u.client.c6u.TplinkEncryption.authorize')
+    @patch('tplinkrouterc6w.client.c6u.TplinkEncryption.authorize')
     def test_authorize_keeps_session_from_supports(self, mock_authorize: Mock) -> None:
         self._client().authorize()
         mock_authorize.assert_not_called()
@@ -146,7 +146,7 @@ class TestTplinkRE235BERouter(TestCase):
         TplinkRE235BERouter(HOST, 'password').authorize()
         mock_authorize.assert_called_once()
 
-    @patch('tplinkrouterc6u.client.c6u.post')
+    @patch('tplinkrouterc6w.client.c6u.post')
     def test_request_is_encrypted_and_sends_referer(self, mock_post: Mock) -> None:
         client = self._client()
         client._seq = '100'

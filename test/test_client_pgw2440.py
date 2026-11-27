@@ -6,9 +6,9 @@ from Crypto.PublicKey import RSA
 
 from macaddress import EUI48
 
-from tplinkrouterc6u import TplinkPGW2440Router, TplinkRouterProvider, Connection, Status, IPv4Status
-from tplinkrouterc6u.common.encryption import EncryptionWrapperNoPadding
-from tplinkrouterc6u.common.exception import ClientException, ClientError
+from tplinkrouterc6w import TplinkPGW2440Router, TplinkRouterProvider, Connection, Status, IPv4Status
+from tplinkrouterc6w.common.encryption import EncryptionWrapperNoPadding
+from tplinkrouterc6w.common.exception import ClientException, ClientError
 
 HOST = 'http://192.168.0.250'
 
@@ -84,7 +84,7 @@ class TestTplinkPGW2440Router(TestCase):
         client._encryption.get_signature.return_value = 'signature'
         return client
 
-    @patch('tplinkrouterc6u.client.pgw2440.post')
+    @patch('tplinkrouterc6w.client.pgw2440.post')
     def test_supports_reads_only_unauthenticated_forms(self, mock_post: Mock) -> None:
         mock_post.side_effect = [
             response({'success': True, 'timeout': False, 'data': {'password': ['AB12', '010001']}}),
@@ -98,11 +98,11 @@ class TestTplinkPGW2440Router(TestCase):
             self.assertEqual(call.kwargs['data'], 'operation=read')
             self.assertEqual(call.kwargs['headers']['Referer'], HOST + '/')
 
-    @patch('tplinkrouterc6u.client.pgw2440.post', return_value=response(text='<h1>Not Found</h1>', status_code=404))
+    @patch('tplinkrouterc6w.client.pgw2440.post', return_value=response(text='<h1>Not Found</h1>', status_code=404))
     def test_supports_false_on_other_devices(self, _mock_post: Mock) -> None:
         self.assertFalse(TplinkPGW2440Router(HOST, 'password').supports())
 
-    @patch('tplinkrouterc6u.client.pgw2440.post')
+    @patch('tplinkrouterc6w.client.pgw2440.post')
     def test_supports_false_when_model_is_not_pgw(self, mock_post: Mock) -> None:
         mock_post.side_effect = [
             response({'success': True, 'timeout': False, 'data': {'password': ['AB12', '010001']}}),
@@ -112,7 +112,7 @@ class TestTplinkPGW2440Router(TestCase):
         self.assertFalse(TplinkPGW2440Router(HOST, 'password').supports())
 
     def test_supports_false_for_long_password(self) -> None:
-        with patch('tplinkrouterc6u.client.pgw2440.post') as mock_post:
+        with patch('tplinkrouterc6w.client.pgw2440.post') as mock_post:
             self.assertFalse(TplinkPGW2440Router(HOST, 'x' * 200).supports())
             mock_post.assert_not_called()
 
@@ -123,7 +123,7 @@ class TestTplinkPGW2440Router(TestCase):
         client._encryption.get_signature.assert_called_once_with(
             100 + len('encrypted-body'), False, '5f4dcc3b5aa765d61d8327deb882cf99', 'CD34', '010001')
 
-    @patch('tplinkrouterc6u.client.pgw2440.post')
+    @patch('tplinkrouterc6w.client.pgw2440.post')
     def test_authorize(self, mock_post: Mock) -> None:
         client = TplinkPGW2440Router(HOST, 'password')
         client._encryption = Mock()
@@ -147,7 +147,7 @@ class TestTplinkPGW2440Router(TestCase):
         client._encryption.get_signature.assert_called_once_with(
             555 + len('encrypted-body'), True, '5f4dcc3b5aa765d61d8327deb882cf99', 'CD34', '010001')
 
-    @patch('tplinkrouterc6u.client.pgw2440.post')
+    @patch('tplinkrouterc6w.client.pgw2440.post')
     def test_authorize_plain_error(self, mock_post: Mock) -> None:
         client = TplinkPGW2440Router(HOST, 'password')
         mock_post.side_effect = [
@@ -165,7 +165,7 @@ class TestTplinkPGW2440Router(TestCase):
         with self.assertRaises(ClientException):
             TplinkPGW2440Router(HOST, 'password').request('admin/wlan_status', 'operation=read')
 
-    @patch('tplinkrouterc6u.client.pgw2440.post')
+    @patch('tplinkrouterc6w.client.pgw2440.post')
     def test_request_decrypts(self, mock_post: Mock) -> None:
         client = self._client()
         client._encryption.aes_decrypt.return_value = dumps(
@@ -179,7 +179,7 @@ class TestTplinkPGW2440Router(TestCase):
         self.assertEqual(call.kwargs['data'], {'sign': 'signature', 'data': 'encrypted-body'})
         self.assertNotIn('cookies', call.kwargs)
 
-    @patch('tplinkrouterc6u.client.pgw2440.post')
+    @patch('tplinkrouterc6w.client.pgw2440.post')
     def test_request_error(self, mock_post: Mock) -> None:
         client = self._client()
         mock_post.return_value = response({'data': {'success': False, 'errorcode': 'timeout'}})
@@ -188,7 +188,7 @@ class TestTplinkPGW2440Router(TestCase):
         self.assertEqual(client.request('admin/network?form=status_ipv4', 'operation=read', ignore_errors=True),
                          {'success': False, 'errorcode': 'timeout'})
 
-    @patch('tplinkrouterc6u.client.pgw2440.post')
+    @patch('tplinkrouterc6w.client.pgw2440.post')
     def test_get_firmware_is_plain(self, mock_post: Mock) -> None:
         mock_post.return_value = response({'success': True, 'timeout': False, 'data': {
             'model': 'PGW2440', 'hardware_version': 'PGW2440 v1.0', 'firmware_version': '1.0.4 Build 20240830'}})

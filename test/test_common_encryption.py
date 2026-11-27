@@ -2,7 +2,7 @@ from unittest import main, TestCase
 
 from Crypto.PublicKey import RSA
 
-from tplinkrouterc6u.common.encryption import (
+from tplinkrouterc6w.common.encryption import (
     EncryptionWrapper,
     EncryptionWrapperMRGCM,
     EncryptionWrapperMRGCMOAEP,

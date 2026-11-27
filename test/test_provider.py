@@ -1,11 +1,11 @@
 from unittest import TestCase, main
 from unittest.mock import patch
 
-from tplinkrouterc6u.client.c1200 import TplinkC1200Router
-from tplinkrouterc6u.client.vr import TPLinkVRClient
-from tplinkrouterc6u.client.xdr import TPLinkXDRClient
-from tplinkrouterc6u.common.exception import ClientException
-from tplinkrouterc6u.provider import TplinkRouterProvider
+from tplinkrouterc6w.client.c1200 import TplinkC1200Router
+from tplinkrouterc6w.client.vr import TPLinkVRClient
+from tplinkrouterc6w.client.xdr import TPLinkXDRClient
+from tplinkrouterc6w.common.exception import ClientException
+from tplinkrouterc6w.provider import TplinkRouterProvider
 
 ONLY_C1200 = {TplinkC1200Router.__name__: TplinkC1200Router}
 

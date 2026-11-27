@@ -1,8 +1,8 @@
 from unittest import TestCase, main
 
-from tplinkrouterc6u.common.backup import ConfigBackupMixin
-from tplinkrouterc6u.common.dataclass import Firmware
-from tplinkrouterc6u.common.exception import ClientException
+from tplinkrouterc6w.common.backup import ConfigBackupMixin
+from tplinkrouterc6w.common.dataclass import Firmware
+from tplinkrouterc6w.common.exception import ClientException
 
 
 class _Stub(ConfigBackupMixin):

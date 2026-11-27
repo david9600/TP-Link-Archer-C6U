@@ -1,7 +1,7 @@
 from unittest import TestCase, main
 from unittest.mock import Mock, patch
 
-from tplinkrouterc6u import TplinkDecoSGRouter, ClientException
+from tplinkrouterc6w import TplinkDecoSGRouter, ClientException
 
 
 class TestTplinkDecoSGRouter(TestCase):
@@ -23,7 +23,7 @@ class TestTplinkDecoSGRouter(TestCase):
         stok = TplinkDecoSGRouter._extract_stok({'error_code': 0, 'result': {'stok': 'abcd'}})
         self.assertEqual(stok, 'abcd')
 
-    @patch('tplinkrouterc6u.client.deco_sg.post')
+    @patch('tplinkrouterc6w.client.deco_sg.post')
     def test_authorize_accepts_deco_login_envelope(self, mock_post: Mock) -> None:
         client = TplinkDecoSGRouter('http://192.168.68.1', 'secret')
 
@@ -45,7 +45,7 @@ class TestTplinkDecoSGRouter(TestCase):
             login_response,
         ]
         with patch.object(TplinkDecoSGRouter, '_rsa_v15_encrypt', return_value='pwd'), \
-                patch('tplinkrouterc6u.client.deco_sg.EncryptionWrapper.rsa_encrypt',
+                patch('tplinkrouterc6w.client.deco_sg.EncryptionWrapper.rsa_encrypt',
                       return_value='pwd'), \
                 patch.object(client, '_aes_encrypt', return_value='enc'), \
                 patch.object(client, '_build_login_signature', return_value='sig'), \
@@ -72,7 +72,7 @@ class TestTplinkDecoSGRouter(TestCase):
             self.assertFalse(client.supports())
             reset.assert_called_once()
 
-    @patch('tplinkrouterc6u.client.deco_sg.post')
+    @patch('tplinkrouterc6w.client.deco_sg.post')
     def test_sg_request_uses_json_headers_with_sign_body(self, mock_post: Mock) -> None:
         client = TplinkDecoSGRouter('http://192.168.68.1', 'secret')
         client._logged = True
