@@ -296,7 +296,7 @@ class TplinkBaseRouter(AbstractRouter, TplinkRequest):
         self._url_ipv4_dhcps_write = 'admin/dhcps?form=setting&operation=write'
         self._url_ipv4_port_forwards = 'admin/nat?form=vs&operation=load'
         self._url_wan_ipv4_dynamic = 'admin/network?form=wan_ipv4_dynamic'
-        self._url_internet_status = 'admin/status?form=internet'
+        self._url_internet_status = 'admin/status?form=interne'
         self._url_smart_network = 'admin/smart_network?form=game_accelerator&operation=loadDevice'
         self._url_easymesh_device_list = 'admin/easymesh_network?form=get_mesh_device_list_all&operation=read'
         self._url_easymesh_sclient_detail = 'admin/easymesh_network?form=mesh_sclient_detail&operation=read'
@@ -430,8 +430,6 @@ class TplinkBaseRouter(AbstractRouter, TplinkRequest):
 
     def get_status(self) -> Status:
         data = self.request('admin/status?form=all&operation=read', 'operation=read')
-        # data_internet = self.request('admin/status?form=internet&operation=read', 'operation=read')
-        # self._logger.info(data)
         status = Status()
         status._wan_macaddr = get_mac(data['wan_macaddr']) if 'wan_macaddr' in data and data['wan_macaddr'] else None
         status._lan_macaddr = get_mac(data['lan_macaddr'])
