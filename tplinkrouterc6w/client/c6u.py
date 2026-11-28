@@ -570,6 +570,7 @@ class TplinkBaseRouter(AbstractRouter, TplinkRequest):
                 internet_response = self.request(self._url_internet_status, 'operation=read')
             except Exception:
                 self._internet_status = False
+                self._logger.info("check fail")
 
         if internet_response:
             self._logger.info(internet_response)
