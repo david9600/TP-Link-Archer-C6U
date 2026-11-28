@@ -565,6 +565,7 @@ class TplinkBaseRouter(AbstractRouter, TplinkRequest):
 
         internet_response = None
         if self._internet_status:
+            self._logger.info("online check")
             try:
                 internet_response = self.request(self._url_internet_status, 'operation=read')
             except Exception:
