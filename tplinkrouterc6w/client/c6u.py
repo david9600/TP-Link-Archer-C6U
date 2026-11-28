@@ -438,8 +438,8 @@ class TplinkBaseRouter(AbstractRouter, TplinkRequest):
         status._wan_ipv4_gateway = get_ip(data['wan_ipv4_gateway']) if 'wan_ipv4_gateway' in data else None
         raw = data.get('wan_ipv4_uptime')
         status.wan_ipv4_uptime = int(raw) if raw is not None and str(raw).isdigit() else None
-        status.wan_ipv6_enabled = self._str2bool(data.get('wan_ipv6_enable', ''))
-        status._wan_ipv6_addr = get_ipv6(data.get('wan_ipv6_ip6addr', '::').split('/')[0])
+        status.wan_ipv6_enabled = self._str2bool(data.get('wan_ipv6_enable')) if 'wan_ipv6_enable' in data else None
+        status._wan_ipv6_addr = get_ipv6(data.get('wan_ipv6_ip6addr', '::').split('/')[0]) if 'wan_ipv6_ip6addr' in data else None
         status.lan_ipv4_dhcp_enable = self._str2bool(data.get('lan_ipv4_dhcp_enable'))
         status.mem_usage = data.get('mem_usage')
         status.cpu_usage = data.get('cpu_usage')
