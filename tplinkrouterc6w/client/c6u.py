@@ -573,8 +573,9 @@ class TplinkBaseRouter(AbstractRouter, TplinkRequest):
                 self._internet_status = False
 
         if internet_response:
+            self._logger.info(internet_response)
             status.internet_status = internet_response.get('internet_status', '')
-        self._logger.info(status)
+        # self._logger.info(status)
 
         status.devices = list(devices.values())
         status.clients_total = (status.wired_total + status.wifi_clients_total + status.guest_clients_total
