@@ -591,14 +591,14 @@ class TplinkBaseRouter(AbstractRouter, TplinkRequest):
             return []
         mesh_nodes = []
         if self._easymesh:
-            self._logger.info("Test for EM")
+            self._logger.info("get_mesh_nodes - EasyMesh probe")
             data = None
             try:
                 data = self.request(self._url_easymesh_device_list, 'operation=read')
             except Exception:
                 self._easymesh = False
-                data = None
         if data:
+            self._logger.info("get_mesh_nodes - EasyMesh decode")
             for item in data or []:
                 mesh_node = MeshNode()
                 mesh_node._macaddr = get_mac(item['mac']) if item.get('mac') else None
@@ -629,6 +629,7 @@ class TplinkBaseRouter(AbstractRouter, TplinkRequest):
             For consistency with EasyMesh, only the fields yielded in the easymesh device list are
             extracted in this method.  The rest are obtained in get_mesh_clients.
             """
+            self._logger.info("get_mesh_nodes - OneMesh probe")
             data = None
             try:
                 data = self.request(self._url_onemesh_topology, 'operation=read')
@@ -636,6 +637,7 @@ class TplinkBaseRouter(AbstractRouter, TplinkRequest):
                 self._onemesh = False
                 return []
             if data:
+                self._logger.info("get_mesh_nodes - OneMesh decode")
                 # OneMesh main node
                 mesh_node = MeshNode()
                 mesh_node._macaddr = get_mac(data['mac']) if data.get('mac') else None
@@ -674,29 +676,98 @@ class TplinkBaseRouter(AbstractRouter, TplinkRequest):
         if not self._easymesh and not self._onemesh:
             return []
         if self._easymesh:
+            self._logger.info("get_mesh_clients - EasyMesh probe")
             easymesh_device_list = None
             try:
                 easymesh_device_list = self.request(self._url_easymesh_device_list, 'operation=read')
             except Exception:
                 self._easymesh = False
-            if easymesh_device_list:
+        if easymesh_device_list:
+            self._logger.info("get_mesh_clients - EasyMesh decode")
+            mesh_sclient_data: list[MeshApClients] = []
+            for ap in easymesh_device_list:
+                ap_mac = ap.get('mac')
+                if not ap_mac:
+                    continue
+                try:
+                    sclient_detail = self._request_easymesh_sclient_detail(ap_mac)
+                except Exception:
+                    continue
+                if not sclient_detail:
+                    continue
 
+                clients: list[MeshClient] = []
+                for nclient in sclient_detail.get('mesh_nclient_list') or []:
+                    if not isinstance(nclient, dict) or not nclient.get('mac'):
+                        continue
+                    client = MeshClient()
+                    client._macaddr = get_mac(nclient['mac'])
+                    if nclient.get('ip'):
+                        client._ipaddr = get_ip(nclient['ip'])
+                    client.hostname = nclient.get('name')
+                    client.connection_type = nclient.get('connection_type')
+                    client.guest = nclient.get('guest')
+                    if nclient.get('signal_strength') is not None:
+                        client.signal = int(nclient['signal_strength'])
+                    if nclient.get('rxrate') is not None:
+                        client.rx_rate = int(nclient['rxrate'])
+                    if nclient.get('txrate') is not None:
+                        client.tx_rate = int(nclient['txrate'])
+                    if nclient.get('is_wired') is not None:
+                        client.is_wired = bool(nclient['is_wired'])
+                    clients.append(client)
+
+                ap_entry = MeshApClients()
+                ap_entry.name = ap.get('name')
+                ap_entry._macaddr = get_mac(ap_mac)
+                if sclient_detail.get('mac_24g'):
+                    ap_entry._macaddr_24g = get_mac(sclient_detail['mac_24g'])
+                if sclient_detail.get('mac_5g'):
+                    ap_entry._macaddr_5g = get_mac(sclient_detail['mac_5g'])
+                if sclient_detail.get('mac_6g'):
+                    ap_entry._macaddr_6g = get_mac(sclient_detail['mac_6g'])
+                ap_entry.clients = clients
+                mesh_sclient_data.append(ap_entry)
+        else:
+            """ Check for OneMesh.
+            For consistency with EasyMesh data classes, this also completes certain node fields
+            which aren't contained in an EasyMesh device list response. 
+            Those fields are placed in the MeshApClients dataclass.
+            """
+            self._logger.info("get_mesh_clients - OneMesh probe")
+            data = None
+            try:
+                data = self.request(self._url_onemesh_topology, 'operation=read')
+            except Exception:
+                self._onemesh = False
+                return []
+            if data:
+                self._logger.info("get_mesh_clients - OneMesh decode")
                 mesh_sclient_data: list[MeshApClients] = []
-                for ap in easymesh_device_list:
-                    ap_mac = ap.get('mac')
-                    if not ap_mac:
-                        continue
-                    try:
-                        sclient_detail = self._request_easymesh_sclient_detail(ap_mac)
-                    except Exception:
-                        continue
-                    if not sclient_detail:
-                        continue
-
-                    clients: list[MeshClient] = []
-                    for nclient in sclient_detail.get('mesh_nclient_list') or []:
-                        if not isinstance(nclient, dict) or not nclient.get('mac'):
-                            continue
+                # Clients on main router node
+                clients: list[MeshClient] = []
+                for item in data.mesh_nclient_list or []:
+                    client = MeshClient()
+                    client._macaddr = get_mac(item['mac'])
+                    if item.get('ip'):
+                        client._ipaddr = get_ip(item['ip'])
+                    client.hostname = item.get('name')
+                    client.connection_type = item.get('wire_type') # note different key on main node
+                    client.guest = item.get('guest')
+                    client.device_type = item.get('device_type')
+                    clients.append(client)
+                # Main node details
+                ap_entry = MeshApClients()
+                ap_entry._macaddr = get_mac(data['mac'])
+                ap_entry.name = data.get('name')
+                ap_entry.clients = clients
+                # Add initial entry (main router node)
+                mesh_sclient_data.append(ap_entry)
+                
+                # Loop through OneMesh extender nodes
+                for ap in data.mesh_sclient_list or []:
+                    # Clients on extender nodes
+                    for nclient in ap.mesh_nclient_list or []:
                         client = MeshClient()
                         client._macaddr = get_mac(nclient['mac'])
                         if nclient.get('ip'):
@@ -704,86 +775,20 @@ class TplinkBaseRouter(AbstractRouter, TplinkRequest):
                         client.hostname = nclient.get('name')
                         client.connection_type = nclient.get('connection_type')
                         client.guest = nclient.get('guest')
-                        if nclient.get('signal_strength') is not None:
-                            client.signal = int(nclient['signal_strength'])
-                        if nclient.get('rxrate') is not None:
-                            client.rx_rate = int(nclient['rxrate'])
-                        if nclient.get('txrate') is not None:
-                            client.tx_rate = int(nclient['txrate'])
-                        if nclient.get('is_wired') is not None:
-                            client.is_wired = bool(nclient['is_wired'])
+                        client.device_type = nclient.get('device_type')
                         clients.append(client)
-
+                    # Extender node details
                     ap_entry = MeshApClients()
                     ap_entry.name = ap.get('name')
-                    ap_entry._macaddr = get_mac(ap_mac)
-                    if sclient_detail.get('mac_24g'):
-                        ap_entry._macaddr_24g = get_mac(sclient_detail['mac_24g'])
-                    if sclient_detail.get('mac_5g'):
-                        ap_entry._macaddr_5g = get_mac(sclient_detail['mac_5g'])
-                    if sclient_detail.get('mac_6g'):
-                        ap_entry._macaddr_6g = get_mac(sclient_detail['mac_6g'])
+                    ap_entry._macaddr = get_mac(ap['mac'])
+                    if ap.get('mac_24g'):
+                        ap_entry._macaddr_24g = get_mac(ap['mac_24g'])
+                    if ap.get('mac_5g'):
+                        ap_entry._macaddr_5g = get_mac(ap['mac_5g'])
+                    if ap.get('mac_6g'):
+                        ap_entry._macaddr_6g = get_mac(ap['mac_6g'])
                     ap_entry.clients = clients
                     mesh_sclient_data.append(ap_entry)
-            else:
-                """ Check for OneMesh.
-                For consistency with EasyMesh data classes, this also completes certain node fields
-                which aren't contained in an EasyMesh device list response. 
-                Those fields are in the MeshAp dataclass.
-                """
-                data = None
-                try:
-                    data = self.request(self._url_onemesh_topology, 'operation=read')
-                except Exception:
-                    self._onemesh = False
-                    return []
-                if data:
-                    mesh_sclient_data: list[MeshApClients] = []
-                    # Clients on main router node
-                    clients: list[MeshClient] = []
-                    for item in data.mesh_nclient_list or []:
-                        client = MeshClient()
-                        client._macaddr = get_mac(item['mac'])
-                        if item.get('ip'):
-                            client._ipaddr = get_ip(item['ip'])
-                        client.hostname = item.get('name')
-                        client.connection_type = item.get('wire_type') # note different key on main node
-                        client.guest = item.get('guest')
-                        client.device_type = item.get('device_type')
-                        clients.append(client)
-                    # Main node details
-                    ap_entry = MeshApClients()
-                    ap_entry._macaddr = get_mac(data['mac'])
-                    ap_entry.name = data.get('name')
-                    ap_entry.clients = clients
-                    # Add initial entry (main router node)
-                    mesh_sclient_data.append(ap_entry)
-                    
-                    # Loop through OneMesh extender nodes
-                    for ap in data.mesh_sclient_list or []:
-                        # Clients on extender nodes
-                        for nclient in ap.mesh_nclient_list or []:
-                            client = MeshClient()
-                            client._macaddr = get_mac(nclient['mac'])
-                            if nclient.get('ip'):
-                                client._ipaddr = get_ip(nclient['ip'])
-                            client.hostname = nclient.get('name')
-                            client.connection_type = nclient.get('connection_type')
-                            client.guest = nclient.get('guest')
-                            client.device_type = nclient.get('device_type')
-                            clients.append(client)
-                        # Extender node details
-                        ap_entry = MeshApClients()
-                        ap_entry.name = ap.get('name')
-                        ap_entry._macaddr = get_mac(ap['mac'])
-                        if ap.get('mac_24g'):
-                            ap_entry._macaddr_24g = get_mac(ap['mac_24g'])
-                        if ap.get('mac_5g'):
-                            ap_entry._macaddr_5g = get_mac(ap['mac_5g'])
-                        if ap.get('mac_6g'):
-                            ap_entry._macaddr_6g = get_mac(ap['mac_6g'])
-                        ap_entry.clients = clients
-                        mesh_sclient_data.append(ap_entry)
 
         return mesh_sclient_data
 
