@@ -27,8 +27,8 @@ from tplinkrouterc6v.common.dataclass import (
 from tplinkrouterc6v.common.exception import ClientException, ClientError
 from tplinkrouterc6v.client_abstract import AbstractRouter
 from abc import abstractmethod
-from homeassistant.core import HomeAssistant
-from homeassistant.helpers import entity_registry as er
+#from homeassistant.core import HomeAssistant
+#from homeassistant.helpers import entity_registry as er
 
 
 class TplinkRequest:
