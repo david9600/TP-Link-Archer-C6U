@@ -660,6 +660,8 @@ class TplinkBaseRouter(AbstractRouter, TplinkRequest):
                     mesh_node.device_type = item.get('device_type')
                     mesh_node.mesh_type = 'onemesh'
                     mesh_node.client_num = int(item['mesh_nclient_num']) if item.get('mesh_nclient_num') is not None else None
+                    mesh_node.signal_level = (
+                        int(item['signal_strength']) if item.get('signal_strength') is not None else None)
                     mesh_nodes.append(mesh_node)
                         
         return mesh_nodes
@@ -726,6 +728,15 @@ class TplinkBaseRouter(AbstractRouter, TplinkRequest):
                     ap_entry._macaddr_5g = get_mac(sclient_detail['mac_5g'])
                 if sclient_detail.get('mac_6g'):
                     ap_entry._macaddr_6g = get_mac(sclient_detail['mac_6g'])
+                ap_entry.link_speed_24g = sclient_detail.get('link_speed_24g')
+                ap_entry.link_speed_5g = sclient_detail.get('link_speed_5g')
+                ap_entry.link_speed_6g = sclient_detail.get('link_speed_6g')
+                ap_entry.signal_level_24g = sclient_detail.get('signal_level_24g')
+                ap_entry.signal_level_5g = sclient_detail.get('signal_level_5g')
+                ap_entry.signal_level_6g = sclient_detail.get('signal_level_6g')
+                ap_entry.signal_strength_24g = sclient_detail.get('signal_strength_24g')
+                ap_entry.signal_strength_5g = sclient_detail.get('signal_strength_5g')
+                ap_entry.signal_strength_6g = sclient_detail.get('signal_strength_6g')
                 ap_entry.clients = clients
                 mesh_sclient_data.append(ap_entry)
                 

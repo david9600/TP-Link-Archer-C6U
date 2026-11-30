@@ -251,6 +251,15 @@ class MeshApClients:
     _macaddr_24g: EUI48 | None = None
     _macaddr_5g: EUI48 | None = None
     _macaddr_6g: EUI48 | None = None
+    link_speed_24g: int | None = None
+    link_speed_5g: int | None = None
+    link_speed_6g: int | None = None
+    signal_level_24g: int | None = None
+    signal_level_5g: int | None = None
+    signal_level_6g: int | None = None
+    signal_strength_24g: int | None = None
+    signal_strength_5g: int | None = None
+    signal_strength_6g: int | None = None
     clients: list[MeshClient] = field(default_factory=list)
 
     @property
