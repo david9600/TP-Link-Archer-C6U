@@ -756,7 +756,7 @@ class TplinkBaseRouter(AbstractRouter, TplinkRequest):
             if data:
                 #self._logger.info("get_mesh_clients - OneMesh decode")
                 mesh_sclient_data: list[MeshApClients] = []
-                # Clients on main router node
+                # Clients on MAIN ROUTER node
                 clients: list[MeshClient] = []
                 for item in data.mesh_nclient_list or []:
                     client = MeshClient()
@@ -776,7 +776,7 @@ class TplinkBaseRouter(AbstractRouter, TplinkRequest):
                 # Add initial entry (main router node)
                 mesh_sclient_data.append(ap_entry)
                 
-                # Loop through OneMesh extender nodes
+                # Loop through OneMesh EXTENDER nodes
                 for ap in data.mesh_sclient_list or []:
                     # Clients on extender nodes
                     for nclient in ap.mesh_nclient_list or []:
@@ -799,6 +799,9 @@ class TplinkBaseRouter(AbstractRouter, TplinkRequest):
                         ap_entry._macaddr_5g = get_mac(ap['mac_5g'])
                     if ap.get('mac_6g'):
                         ap_entry._macaddr_6g = get_mac(ap['mac_6g'])
+                    ap_entry.link_speed_24g = ap.get('link_speed_24g')
+                    ap_entry.link_speed_5g = ap.get('link_speed_5g')
+                    ap_entry.link_speed_6g = ap.get('link_speed_6g')
                     ap_entry.clients = clients
                     mesh_sclient_data.append(ap_entry)
 
