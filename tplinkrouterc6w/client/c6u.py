@@ -591,14 +591,14 @@ class TplinkBaseRouter(AbstractRouter, TplinkRequest):
             return []
         mesh_nodes = []
         if self._easymesh:
-            self._logger.info("get_mesh_nodes - EasyMesh probe")
+            #self._logger.info("get_mesh_nodes - EasyMesh probe")
             data = None
             try:
                 data = self.request(self._url_easymesh_device_list, 'operation=read')
             except Exception:
                 self._easymesh = False
         if data:
-            self._logger.info("get_mesh_nodes - EasyMesh decode")
+            #self._logger.info("get_mesh_nodes - EasyMesh decode")
             for item in data or []:
                 mesh_node = MeshNode()
                 mesh_node._macaddr = get_mac(item['mac']) if item.get('mac') else None
@@ -629,7 +629,7 @@ class TplinkBaseRouter(AbstractRouter, TplinkRequest):
             For consistency with EasyMesh, only fields given in the easymesh device list are
             extracted in this method.  The rest are obtained in get_mesh_clients.
             """
-            self._logger.info("get_mesh_nodes - OneMesh probe")
+            #self._logger.info("get_mesh_nodes - OneMesh probe")
             data = None
             try:
                 data = self.request(self._url_onemesh_topology, 'operation=read')
@@ -637,7 +637,7 @@ class TplinkBaseRouter(AbstractRouter, TplinkRequest):
                 self._onemesh = False
                 return []
             if data:
-                self._logger.info("get_mesh_nodes - OneMesh decode")
+                #self._logger.info("get_mesh_nodes - OneMesh decode")
                 # OneMesh main node
                 mesh_node = MeshNode()
                 mesh_node._macaddr = get_mac(data['mac']) if data.get('mac') else None
@@ -676,14 +676,14 @@ class TplinkBaseRouter(AbstractRouter, TplinkRequest):
         if not self._easymesh and not self._onemesh:
             return []
         if self._easymesh:
-            self._logger.info("get_mesh_clients - EasyMesh probe")
+            #self._logger.info("get_mesh_clients - EasyMesh probe")
             easymesh_device_list = None
             try:
                 easymesh_device_list = self.request(self._url_easymesh_device_list, 'operation=read')
             except Exception:
                 self._easymesh = False
         if easymesh_device_list:
-            self._logger.info("get_mesh_clients - EasyMesh decode")
+            #self._logger.info("get_mesh_clients - EasyMesh decode")
             mesh_sclient_data: list[MeshApClients] = []
             for ap in easymesh_device_list:
                 ap_mac = ap.get('mac')
@@ -735,7 +735,7 @@ class TplinkBaseRouter(AbstractRouter, TplinkRequest):
             which aren't contained in an EasyMesh device list response. 
             Those fields are placed in the MeshApClients dataclass.
             """
-            self._logger.info("get_mesh_clients - OneMesh probe")
+            #self._logger.info("get_mesh_clients - OneMesh probe")
             data = None
             try:
                 data = self.request(self._url_onemesh_topology, 'operation=read')
@@ -743,7 +743,7 @@ class TplinkBaseRouter(AbstractRouter, TplinkRequest):
                 self._onemesh = False
                 return []
             if data:
-                self._logger.info("get_mesh_clients - OneMesh decode")
+                #self._logger.info("get_mesh_clients - OneMesh decode")
                 mesh_sclient_data: list[MeshApClients] = []
                 # Clients on main router node
                 clients: list[MeshClient] = []
