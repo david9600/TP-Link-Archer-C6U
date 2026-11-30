@@ -591,6 +591,7 @@ class TplinkBaseRouter(AbstractRouter, TplinkRequest):
             return []
         mesh_nodes = []
         if self._easymesh:
+            self._logger.info("Test for EM")
             data = None
             try:
                 data = self.request(self._url_easymesh_device_list, 'operation=read')
@@ -598,7 +599,7 @@ class TplinkBaseRouter(AbstractRouter, TplinkRequest):
                 self._easymesh = False
                 data = None
         if data:
-            for item in easymesh_data or []:
+            for item in data or []:
                 mesh_node = MeshNode()
                 mesh_node._macaddr = get_mac(item['mac']) if item.get('mac') else None
                 mesh_node._ipaddr = get_ip(item['ip']) if item.get('ip') else None
