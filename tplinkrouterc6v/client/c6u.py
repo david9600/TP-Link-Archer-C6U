@@ -387,7 +387,6 @@ class TplinkBaseRouter(AbstractRouter, TplinkRequest):
 
     def get_status(self) -> Status:
         data = self.request('admin/status?form=all&operation=read', 'operation=read')
-        self.logger.info("logger test")
         status = Status()
         status._wan_macaddr = get_mac(data['wan_macaddr']) if 'wan_macaddr' in data and data['wan_macaddr'] else None
         status._lan_macaddr = get_mac(data['lan_macaddr'])
