@@ -182,18 +182,14 @@ class TplinkC80Router(AbstractRouter):
         lan_ip_request = "4|1,0,0"
         wan_ip_request = "23|1,0,0"
         device_data_request = '13|1,0,0'
-        request_id_22 = '22|1,0,0'
-        request_id_60 = '60|1,0,0'
         all_requests = [
-            mac_info_request, lan_ip_request, wan_ip_request, device_data_request, request_id_22, request_id_60,
+            mac_info_request, lan_ip_request, wan_ip_request, device_data_request,
             RouterConstants.HOST_WIFI_2G_REQUEST, RouterConstants.HOST_WIFI_5G_REQUEST,
             RouterConstants.GUEST_WIFI_2G_REQUEST, RouterConstants.GUEST_WIFI_5G_REQUEST,
             RouterConstants.IOT_WIFI_2G_REQUEST, RouterConstants.IOT_WIFI_5G_REQUEST
         ]
         request_text = '#'.join(all_requests)
         data_blocks = self._return_data_block(request_text)
-
-        self._logger.info(data_blocks)
 
         def extract_value(response_list, prefix):
             return next((s.split(prefix, 1)[1] for s in response_list if s.startswith(prefix)), None)
@@ -206,6 +202,7 @@ class TplinkC80Router(AbstractRouter):
             'gateway_ip': extract_value(data_blocks[wan_ip_request], "gateway "),
             'uptime': extract_value(data_blocks[wan_ip_request], "upTime "),
             'wan_status': extract_value(data_blocks[wan_ip_request], "status "),
+            'internet_status': extract_value(data_blocks[wan_ip_request], "internetDnsDetect "), # has value '0' or '1'
         }
 
         wifi_status = {}
@@ -225,6 +222,7 @@ class TplinkC80Router(AbstractRouter):
         status._wan_ipv4_gateway = get_ip(network_info['gateway_ip'])
         status.wan_ipv4_uptime = int(network_info['uptime']) // 100
         status.ewan_connected = self._ewan_connected_from_status(network_info['wan_status'])
+        status.internet_status = network_info['internet_status']
 
         status.wifi_2g_enable = wifi_status[Connection.HOST_2G]
         status.wifi_5g_enable = wifi_status[Connection.HOST_5G]
@@ -269,6 +267,7 @@ class TplinkC80Router(AbstractRouter):
         status._lan_ipv4_addr = get_ip(lan_info.get('ip') or self._host_ip())
         status._wan_ipv4_addr = get_ip(wan_info.get('ip') or self._host_ip())
         status.ewan_connected = self._ewan_connected_from_status(wan_info.get('status'))
+        status.internet_status = wan_info.get('internetDnsDetect')  # has value '0' or '1'
 
         gateway = wan_info.get('gateway') or lan_info.get('gateway')
         if gateway and gateway != '0.0.0.0':
