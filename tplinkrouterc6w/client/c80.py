@@ -191,6 +191,8 @@ class TplinkC80Router(AbstractRouter):
         request_text = '#'.join(all_requests)
         data_blocks = self._return_data_block(request_text)
 
+        self._logger.info(data_blocks)
+
         def extract_value(response_list, prefix):
             return next((s.split(prefix, 1)[1] for s in response_list if s.startswith(prefix)), None)
 
