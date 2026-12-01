@@ -84,6 +84,7 @@ class Status:
     mem_usage: float | None = None
     cpu_usage: float | None = None
     conn_type: str | None = None
+    internet_status: str | None = None
     devices: list[Device] = field(default_factory=list)
 
     @property
