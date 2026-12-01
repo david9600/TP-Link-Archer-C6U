@@ -592,7 +592,7 @@ class TplinkBaseRouter(AbstractRouter, TplinkRequest):
         mesh_nodes = []
         if self._easymesh:
             if self._logger is not None:
-                self._logger.info("get_mesh_nodes - EasyMesh probe")
+                self._logger.info("get_mesh_nodes - try EasyMesh")
             data = None
             try:
                 data = self.request(self._url_easymesh_device_list, 'operation=read')
@@ -632,7 +632,7 @@ class TplinkBaseRouter(AbstractRouter, TplinkRequest):
             extracted in this method.  The rest are obtained in get_mesh_clients.
             """
             if self._logger is not None:
-                self._logger.info("get_mesh_nodes - OneMesh probe")
+                self._logger.info("get_mesh_nodes - try OneMesh")
             data = None
             try:
                 data = self.request(self._url_onemesh_topology, 'operation=read')
@@ -683,7 +683,7 @@ class TplinkBaseRouter(AbstractRouter, TplinkRequest):
             return []
         if self._easymesh:
             if self._logger is not None:
-                self._logger.info("get_mesh_clients - EasyMesh probe")
+                self._logger.info("get_mesh_clients - try EasyMesh")
             easymesh_device_list = None
             try:
                 easymesh_device_list = self.request(self._url_easymesh_device_list, 'operation=read')
@@ -753,7 +753,7 @@ class TplinkBaseRouter(AbstractRouter, TplinkRequest):
             Those fields are placed in the MeshApClients dataclass.
             """
             if self._logger is not None:
-                self._logger.info("get_mesh_clients - OneMesh probe")
+                self._logger.info("get_mesh_clients - try OneMesh")
             data = None
             try:
                 data = self.request(self._url_onemesh_topology, 'operation=read')
