@@ -182,8 +182,10 @@ class TplinkC80Router(AbstractRouter):
         lan_ip_request = "4|1,0,0"
         wan_ip_request = "23|1,0,0"
         device_data_request = '13|1,0,0'
+        request_id_22 = '22|1,0,0'
+        request_id_60 = '60|1,0,0'
         all_requests = [
-            mac_info_request, lan_ip_request, wan_ip_request, device_data_request,
+            mac_info_request, lan_ip_request, wan_ip_request, device_data_request, request_id_22, request_id_60,
             RouterConstants.HOST_WIFI_2G_REQUEST, RouterConstants.HOST_WIFI_5G_REQUEST,
             RouterConstants.GUEST_WIFI_2G_REQUEST, RouterConstants.GUEST_WIFI_5G_REQUEST,
             RouterConstants.IOT_WIFI_2G_REQUEST, RouterConstants.IOT_WIFI_5G_REQUEST
