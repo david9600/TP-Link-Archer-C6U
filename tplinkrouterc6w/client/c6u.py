@@ -654,7 +654,7 @@ class TplinkBaseRouter(AbstractRouter, TplinkRequest):
                 mesh_node.client_num = int(data['mesh_nclient_num']) if data.get('mesh_nclient_num') is not None else None
                 mesh_nodes.append(mesh_node)
                 # Extenders
-                for item in data.mesh_sclient_list or []:
+                for item in data.get('mesh_sclient_list') or []:
                     mesh_node = MeshNode()
                     mesh_node._macaddr = get_mac(item['mac']) if item.get('mac') else None
                     mesh_node._ipaddr = get_ip(item['ip']) if item.get('ip') else None
@@ -766,7 +766,7 @@ class TplinkBaseRouter(AbstractRouter, TplinkRequest):
                 mesh_sclient_data: list[MeshApClients] = []
                 # Clients on MAIN ROUTER node
                 clients: list[MeshClient] = []
-                for item in data.mesh_nclient_list or []:
+                for item in data.get('mesh_nclient_list') or []:
                     client = MeshClient()
                     client._macaddr = get_mac(item['mac'])
                     if item.get('ip'):
@@ -785,9 +785,9 @@ class TplinkBaseRouter(AbstractRouter, TplinkRequest):
                 mesh_sclient_data.append(ap_entry)
                 
                 # Loop through OneMesh EXTENDER nodes
-                for ap in data.mesh_sclient_list or []:
+                for ap in data.get('mesh_sclient_list') or []:
                     # Clients on extender nodes
-                    for nclient in ap.mesh_nclient_list or []:
+                    for nclient in ap.get('mesh_nclient_list') or []:
                         client = MeshClient()
                         client._macaddr = get_mac(nclient['mac'])
                         if nclient.get('ip'):
