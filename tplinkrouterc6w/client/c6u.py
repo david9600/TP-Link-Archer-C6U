@@ -681,6 +681,7 @@ class TplinkBaseRouter(AbstractRouter, TplinkRequest):
         """
         if not self._easymesh and not self._onemesh:
             return []
+
         easymesh_device_list = None
         if self._easymesh:
             if self._logger is not None:
@@ -689,6 +690,7 @@ class TplinkBaseRouter(AbstractRouter, TplinkRequest):
                 easymesh_device_list = self.request(self._url_easymesh_device_list, 'operation=read')
             except Exception:
                 self._easymesh = False
+
         if easymesh_device_list:
             if self._logger is not None:
                 self._logger.info("get_mesh_clients - EasyMesh decode")
@@ -748,18 +750,20 @@ class TplinkBaseRouter(AbstractRouter, TplinkRequest):
                 
         else:
             """ Check for OneMesh.
-            For consistency with EasyMesh data classes, this also completes certain node fields
-            which aren't contained in an EasyMesh device list response. 
+            For consistency with EasyMesh data classes, this also completes certain 
+             node fields which aren't contained in an EasyMesh device list response. 
             Those fields are placed in the MeshApClients dataclass.
             """
             if self._logger is not None:
                 self._logger.info("get_mesh_clients - try OneMesh")
+                
             data = None
             try:
                 data = self.request(self._url_onemesh_topology, 'operation=read')
             except Exception:
                 self._onemesh = False
                 return []
+            
             if data:
                 if self._logger is not None:
                     self._logger.info("get_mesh_clients - OneMesh decode")
@@ -781,8 +785,7 @@ class TplinkBaseRouter(AbstractRouter, TplinkRequest):
                 ap_entry._macaddr = get_mac(data['mac'])
                 ap_entry.name = data.get('name')
                 ap_entry.clients = clients
-                # Add initial entry (main router node)
-                mesh_sclient_data.append(ap_entry)
+                mesh_sclient_data.append(ap_entry)  # Initial entry (main router node)
                 
                 # Loop through OneMesh EXTENDER nodes
                 for ap in data.get('mesh_sclient_list') or []:
