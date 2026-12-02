@@ -176,9 +176,6 @@ class TPLinkMRClientBase(AbstractRouter):
         ]
         _, values = self.req_act(acts)
 
-        if self._logger is not None:
-            self._logger.info('values: %s', values)
-
         if values['0'].__class__ == list:
             values['0'] = values['0'][0]
 
