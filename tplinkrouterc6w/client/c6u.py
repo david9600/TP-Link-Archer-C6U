@@ -590,10 +590,10 @@ class TplinkBaseRouter(AbstractRouter, TplinkRequest):
         if not self._easymesh and not self._onemesh:
             return []
         mesh_nodes = []
+        data = None
         if self._easymesh:
             if self._logger is not None:
                 self._logger.info("get_mesh_nodes - try EasyMesh")
-            data = None
             try:
                 data = self.request(self._url_easymesh_device_list, 'operation=read')
             except Exception:
@@ -681,10 +681,10 @@ class TplinkBaseRouter(AbstractRouter, TplinkRequest):
         """
         if not self._easymesh and not self._onemesh:
             return []
+        easymesh_device_list = None
         if self._easymesh:
             if self._logger is not None:
                 self._logger.info("get_mesh_clients - try EasyMesh")
-            easymesh_device_list = None
             try:
                 easymesh_device_list = self.request(self._url_easymesh_device_list, 'operation=read')
             except Exception:
