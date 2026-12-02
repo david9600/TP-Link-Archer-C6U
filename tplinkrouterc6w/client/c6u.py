@@ -585,7 +585,8 @@ class TplinkBaseRouter(AbstractRouter, TplinkRequest):
         """Return nodes reported by the main EasyMesh or OneMesh router.
 
         Returns an empty list on routers that do not run EasyMesh or OneMesh: they answer
-        the form with an error, which is the same signal used by get_mesh_clients.
+            the form with an error, and set _easymesh or _onemesh to False,
+            which is the same signal used by get_mesh_clients.
         """
         if not self._easymesh and not self._onemesh:
             return []
@@ -756,7 +757,7 @@ class TplinkBaseRouter(AbstractRouter, TplinkRequest):
             """
             if self._logger is not None:
                 self._logger.info("get_mesh_clients - try OneMesh")
-                
+
             data = None
             try:
                 data = self.request(self._url_onemesh_topology, 'operation=read')
