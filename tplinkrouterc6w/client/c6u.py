@@ -787,6 +787,7 @@ class TplinkBaseRouter(AbstractRouter, TplinkRequest):
                 # Loop through OneMesh EXTENDER nodes
                 for ap in data.get('mesh_sclient_list') or []:
                     # Clients on extender nodes
+                    clients: list[MeshClient] = []
                     for nclient in ap.get('mesh_nclient_list') or []:
                         client = MeshClient()
                         client._macaddr = get_mac(nclient['mac'])
