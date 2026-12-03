@@ -585,7 +585,7 @@ class TplinkBaseRouter(AbstractRouter, TplinkRequest):
         """Return nodes reported by the main EasyMesh or OneMesh router.
 
         Returns an empty list on routers that do not run EasyMesh or OneMesh: they answer
-            the form with an error, and set _easymesh or _onemesh to False,
+            the form with an error, and set _easymesh/_onemesh to False,
             which is the same signal used by get_mesh_clients.
         """
         if not self._easymesh and not self._onemesh:
@@ -673,9 +673,8 @@ class TplinkBaseRouter(AbstractRouter, TplinkRequest):
 
     def get_mesh_clients(self) -> list[MeshApClients]:
         """Return mesh APs with the clients reported by each.
-         (EasyMesh reports in mesh_sclient_detail response;
-          OneMesh reports nodes and clients in a single structured response)
-
+            (EasyMesh reports in mesh_sclient_detail response;
+            OneMesh reports nodes and clients in a single structured response)
         Returns an empty list on routers without EasyMesh or OneMesh (same latch as
         ``get_mesh_nodes``). Intended for pollers that need
         per-AP client lists without enriching ``get_status()`` devices.
