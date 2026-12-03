@@ -301,7 +301,7 @@ class TplinkBaseRouter(AbstractRouter, TplinkRequest):
         self._url_smart_network = 'admin/smart_network?form=game_accelerator&operation=loadDevice'
         self._url_easymesh_device_list = 'admin/easymesh_network?form=get_mesh_device_list_all&operation=read'
         self._url_easymesh_sclient_detail = 'admin/easymesh_network?form=mesh_sclient_detail&operation=read'
-        self._url_onemesh_topology = 'admin/onemesh_network?form=topology&operation=read'
+        self._url_onemesh_topology = 'admin/onemesh_network?form=mesh_topology'
         self._url_openvpn = 'admin/openvpn?form=config&operation=read'
         self._url_pptpd = 'admin/pptpd?form=config&operation=read'
         self._url_vpnconn_openvpn = 'admin/vpnconn?form=config&operation=list&vpntype=openvpn'
@@ -643,7 +643,7 @@ class TplinkBaseRouter(AbstractRouter, TplinkRequest):
             if data:
                 if self._logger is not None:
                     self._logger.info("get_mesh_nodes - OneMesh decode")
-                # OneMesh main node
+                # OneMesh MAIN NODE
                 mesh_node = MeshNode()
                 mesh_node._macaddr = get_mac(data['mac']) if data.get('mac') else None
                 mesh_node._ipaddr = get_ip(data['ip']) if data.get('ip') else None
@@ -654,7 +654,7 @@ class TplinkBaseRouter(AbstractRouter, TplinkRequest):
                 mesh_node.mesh_type = 'onemesh'
                 mesh_node.client_num = int(data['mesh_nclient_num']) if data.get('mesh_nclient_num') is not None else None
                 mesh_nodes.append(mesh_node)
-                # Extenders
+                # EXTENDERS
                 for item in data.get('mesh_sclient_list') or []:
                     mesh_node = MeshNode()
                     mesh_node._macaddr = get_mac(item['mac']) if item.get('mac') else None
@@ -662,6 +662,7 @@ class TplinkBaseRouter(AbstractRouter, TplinkRequest):
                     mesh_node.name = item.get('name')
                     mesh_node.model = item.get('model')
                     mesh_node.role = 'extender'
+                    mesh_node.status = item.get('status')
                     mesh_node.device_type = item.get('device_type')
                     mesh_node.mesh_type = 'onemesh'
                     mesh_node.client_num = int(item['mesh_nclient_num']) if item.get('mesh_nclient_num') is not None else None
