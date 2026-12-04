@@ -299,7 +299,7 @@ class TplinkBaseRouter(AbstractRouter, TplinkRequest):
         self._url_wan_ipv4_dynamic = 'admin/network?form=wan_ipv4_dynamic'
         self._url_internet_status = 'admin/status?form=internet'
         self._url_smart_network = 'admin/smart_network?form=game_accelerator&operation=loadDevice'
-        self._url_easymesh_device_list = 'admin/easymesh_network?form=get_mesh_device_list_all'
+        self._url_easymesh_device_list = 'admin/easymesh_network?form=get_mesh_device_list_all&operation=read'
         self._url_easymesh_sclient_detail = 'admin/easymesh_network?form=mesh_sclient_detail&operation=read'
         self._url_onemesh_topology = 'admin/onemesh_network?form=mesh_topology'
         self._url_openvpn = 'admin/openvpn?form=config&operation=read'
