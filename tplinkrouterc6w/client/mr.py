@@ -613,15 +613,16 @@ class TPLinkMRClientBase(AbstractRouter):
             if line.startswith('['):
                 regexp = search(r'\[\d+,\d+,\d+,\d+,\d+,\d+](\d+)', line)
                 if regexp is not None:
-                    obj = {}
                     index = regexp.group(1)
-                    item = result.get(index)
                     result[index].append(obj)
-
-                continue
+                    key_save = None
             if '=' in line:
                 key, value = line.split('=', 1)
-                obj[key] = value
+                if key == key_save:
+                    obj[key].append(value)
+                else:
+                    obj[key] = value
+                key_save = key
 
         return result if result else []
 
