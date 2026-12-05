@@ -178,9 +178,6 @@ class TPLinkMRClientBase(AbstractRouter):
         ]
         _, values = self.req_act(acts)
 
-        if self._logger is not None:
-            self._logger.info("get_status values: %s", values)
-
         if values['0'].__class__ == list:
             values['0'] = values['0'][0]
 
@@ -323,8 +320,8 @@ class TPLinkMRClientBase(AbstractRouter):
         try:
             onemesh_acts = [
                 self.ActItem(
-                    self.ActItem.GET,
-                    'ONEMESH',
+                    self.ActItem.GL,
+                    'ONEMESH_TOPO',
                 ),
             ]
             _, onemesh_values = self.req_act(onemesh_acts)
@@ -583,6 +580,8 @@ class TPLinkMRClientBase(AbstractRouter):
 
         url = self._get_url('cgi_gdpr')
         (code, response) = self._request(url, data_str=data, encrypt=True)
+        if self._logger:
+            self._logger.info("req_act response: %s", response)
 
         if code != 200:
             error = self.ROUTER_NAME + ' -  Response with error; Request {} - Response {}'.format(data, response)
