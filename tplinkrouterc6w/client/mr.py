@@ -178,9 +178,6 @@ class TPLinkMRClientBase(AbstractRouter):
         ]
         _, values = self.req_act(acts)
 
-        if self._logger is not None:
-            self._logger.info("values: %s", values)
-
         if values['0'].__class__ == list:
             values['0'] = values['0'][0]
 
@@ -320,6 +317,20 @@ class TPLinkMRClientBase(AbstractRouter):
             except Exception:
                 self._ipv6_support = False
 
+            try:
+                onemesh_acts = [
+                    self.ActItem(
+                        self.ActItem.GL,
+                        'ONEMESH_TOPO',
+                    ),
+                ]
+                _, onemesh_values = self.req_act(onemesh_acts)
+                if onemesh_values:
+                    if self._logger is not None:
+                        self._logger.info(onemesh_values)
+            except Exception:
+                pass
+        
         status.devices = list(devices.values())
         status.clients_total = status.wired_total + status.wifi_clients_total + status.guest_clients_total
 
@@ -418,14 +429,6 @@ class TPLinkMRClientBase(AbstractRouter):
             ipv6_status._ipv6_site_prefix_length = item.get('X_TP_SitePrefixLength', '')
 
         return ipv6_status
-
-    def get_onemesh_topo(self) -> dict:
-        acts = [
-           self.ActItem(self.ActItem.GL, 'ONEMESH_TOPO')
-        ]
-        _, values = self.req_act(acts)
-
-        return values
 
     def get_dsl_status(self) -> DSLStatus:
         """Physical layer status of the DSL line.
