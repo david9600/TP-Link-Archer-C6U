@@ -419,6 +419,14 @@ class TPLinkMRClientBase(AbstractRouter):
 
         return ipv6_status
 
+    def get_onemesh_topo(self) -> dict:
+        acts = [
+           self.ActItem(self.ActItem.GL, 'ONEMESH_TOPO')
+        ]
+        _, values = self.req_act(acts)
+
+        return values
+
     def get_dsl_status(self) -> DSLStatus:
         """Physical layer status of the DSL line.
 
