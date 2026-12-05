@@ -325,11 +325,9 @@ class TPLinkMRClientBase(AbstractRouter):
                 ),
             ]
             _, onemesh_values = self.req_act(onemesh_acts)
-            if onemesh_values:
-                if self._logger is not None:
-                    self._logger.info(onemesh_values)
         except Exception:
             pass
+        self._logger.info(onemesh_values)
         
         status.devices = list(devices.values())
         status.clients_total = status.wired_total + status.wifi_clients_total + status.guest_clients_total
@@ -577,6 +575,9 @@ class TPLinkMRClientBase(AbstractRouter):
         act_types, act_data = self._fill_acts(acts)
 
         data = '&'.join(act_types) + '\r\n' + ''.join(act_data)
+
+        if self._logger:
+            self._logger.info("req_act data: %s", data)
 
         url = self._get_url('cgi_gdpr')
         (code, response) = self._request(url, data_str=data, encrypt=True)
