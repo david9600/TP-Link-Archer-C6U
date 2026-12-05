@@ -592,6 +592,9 @@ class TPLinkMRClientBase(AbstractRouter):
 
         result = self._merge_response(response)
 
+        if self._logger is not None:
+            self._logger.info("_merge_response result: %s", result)
+
         return response, result.get('0') if len(result) == 1 and result.get('0') else result
 
     @staticmethod
@@ -626,8 +629,7 @@ class TPLinkMRClientBase(AbstractRouter):
                     self._logger.info("key: %s", key)
                     self._logger.info("value: %s", value)
                 obj[key] = value
-        if self._logger is not None:
-            self._logger.info("_merge_response result: %s", result)
+
         return result if result else []
 
     def _get_url(self, endpoint: str, params: dict = None, include_ts: bool = True) -> str:
