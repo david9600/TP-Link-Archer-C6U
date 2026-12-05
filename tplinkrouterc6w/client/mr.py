@@ -616,12 +616,8 @@ class TPLinkMRClientBase(AbstractRouter):
                     obj = {}
                     index = regexp.group(1)
                     item = result.get(index)
-                    if item is not None:
-                        #if item.__class__ != list:
-                        #    result[index] = [item]
-                        result[index].append(obj)
-                    else:
-                        result[index] = obj
+                    result[index].append(obj)
+
                 continue
             if '=' in line:
                 key, value = line.split('=', 1)
