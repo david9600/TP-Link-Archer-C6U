@@ -317,19 +317,19 @@ class TPLinkMRClientBase(AbstractRouter):
             except Exception:
                 self._ipv6_support = False
 
-            try:
-                onemesh_acts = [
-                    self.ActItem(
-                        self.ActItem.GL,
-                        'ONEMESH_TOPO',
-                    ),
-                ]
-                _, onemesh_values = self.req_act(onemesh_acts)
-                if onemesh_values:
-                    if self._logger is not None:
-                        self._logger.info(onemesh_values)
-            except Exception:
-                pass
+        try:
+            onemesh_acts = [
+                self.ActItem(
+                    self.ActItem.GL,
+                    'ONEMESH_TOPO',
+                ),
+            ]
+            _, onemesh_values = self.req_act(onemesh_acts)
+            if onemesh_values:
+                if self._logger is not None:
+                    self._logger.info(onemesh_values)
+        except Exception:
+            pass
         
         status.devices = list(devices.values())
         status.clients_total = status.wired_total + status.wifi_clients_total + status.guest_clients_total
