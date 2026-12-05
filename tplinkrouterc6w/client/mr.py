@@ -617,8 +617,8 @@ class TPLinkMRClientBase(AbstractRouter):
                     index = regexp.group(1)
                     item = result.get(index)
                     if item is not None:
-                        if item.__class__ != list:
-                            result[index] = [item]
+                        #if item.__class__ != list:
+                        #    result[index] = [item]
                         result[index].append(obj)
                     else:
                         result[index] = obj
