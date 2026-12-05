@@ -625,9 +625,6 @@ class TPLinkMRClientBase(AbstractRouter):
                 continue
             if '=' in line:
                 key, value = line.split('=', 1)
-                if self._logger is not None:
-                    self._logger.info("key: %s", key)
-                    self._logger.info("value: %s", value)
                 obj[key] = value
 
         return result if result else []
