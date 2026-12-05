@@ -622,8 +622,12 @@ class TPLinkMRClientBase(AbstractRouter):
                 continue
             if '=' in line:
                 key, value = line.split('=', 1)
+                if self._logger is not None:
+                    self._logger.info("key: %s", key)
+                    self._logger.info("value: %s", value)
                 obj[key] = value
-
+        if self._logger is not None:
+            self._logger.info("_merge_response result: %s", result)
         return result if result else []
 
     def _get_url(self, endpoint: str, params: dict = None, include_ts: bool = True) -> str:
