@@ -630,7 +630,7 @@ class TPLinkMRClientBase(AbstractRouter):
                     value = value_temp
                     value_temp = ''
             if data_end and value:
-                obj = (key_saved, value)
+                obj[key_saved] = value
                 key_saved = key
                 item = result.get(index_saved)
                 if item is not None:
@@ -639,6 +639,7 @@ class TPLinkMRClientBase(AbstractRouter):
                         result[index_saved].append(obj)
                     else:
                         result[index] = obj
+                index_saved = index
             continue
 
         return result if result else []
