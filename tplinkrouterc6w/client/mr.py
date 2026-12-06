@@ -608,14 +608,14 @@ class TPLinkMRClientBase(AbstractRouter):
     def _merge_response(response: str) -> dict:
         result = {}
         obj = {}
-        index_saved = ''
+        index_saved = None
         lines = response.split('\n')
         for line in lines:
             if line.startswith('['):
                 regexp = search(r'\[\d+,\d+,\d+,\d+,\d+,\d+](\d+)', line)
                 if regexp is not None:
                     index = regexp.group(1)
-                    if index != index_saved:
+                    if index_saved is not None and index != index_saved:
                         data_end = True
                         key_saved = ''
                     continue
