@@ -607,16 +607,16 @@ class TPLinkMRClientBase(AbstractRouter):
     @staticmethod
     def _merge_response(response: str) -> dict:
         result = {}
-        obj = {}
+        obj = {}  # values collected in a response block
         lines = response.split('\n')
         for line in lines:
             if line.startswith('['):
                 regexp = search(r'\[\d+,\d+,\d+,\d+,\d+,\d+](\d+)', line)
                 if regexp is not None:
-                    obj = {}  # values collected in a response block
                     index = regexp.group(1)
                     result[index].append(obj)
-            if '=' in line:
+                    obj = {}
+            elif '=' in line:
                 key, value = line.split('=', 1)
                 obj[key].append(value)
 
