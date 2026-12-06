@@ -614,8 +614,7 @@ class TPLinkMRClientBase(AbstractRouter):
                 regexp = search(r'\[\d+,\d+,\d+,\d+,\d+,\d+](\d+)', line)
                 if regexp is not None:
                     index = regexp.group(1)
-                    item = result.get(index)
-                    if item is not None:
+                    if result.get(index) is not None:
                         result[index].append(obj)
                     else:
                         result[index] = obj
