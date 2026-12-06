@@ -158,14 +158,171 @@ class TPLinkMRClientBase(AbstractRouter):
     def get_status(self) -> Status:
         status = Status()
         acts = [
-            self.ActItem(self.ActItem.GET, 'ONEMESH'),
+            self.ActItem(self.ActItem.GS, 'LAN_IP_INTF', attrs=['X_TP_MACAddress', 'IPInterfaceIPAddress']),
+            self.ActItem(self.ActItem.GS, 'WAN_IP_CONN',
+                         attrs=['enable', 'MACAddress', 'externalIPAddress', 'defaultGateway', 'name',
+                                'connectionStatus', 'X_TP_IfName']),
+            self.ActItem(self.ActItem.GL, 'LAN_WLAN', attrs=['enable', 'X_TP_Band']),
+            self.ActItem(self.ActItem.GL, 'LAN_WLAN_GUESTNET', attrs=['enable', 'name']),
+            self.ActItem(self.ActItem.GL, 'LAN_HOST_ENTRY', attrs=[
+                'IPAddress',
+                'MACAddress',
+                'hostName',
+                'X_TP_ConnType',
+                'active',
+            ]),
+            self.ActItem(self.ActItem.GS, 'LAN_WLAN_ASSOC_DEV', attrs=[
+                'associatedDeviceMACAddress',
+                'X_TP_TotalPacketsSent',
+                'X_TP_TotalPacketsReceived',
+            ]),
         ]
         _, values = self.req_act(acts)
 
         if values['0'].__class__ == list:
             values['0'] = values['0'][0]
 
-        return values
+        status._lan_macaddr = get_mac(values['0']['X_TP_MACAddress'])
+        status._lan_ipv4_addr = get_ip(values['0']['IPInterfaceIPAddress'])
+
+        for item in self._to_list(values.get('1')):
+            if int(item['enable']) == 0 and values.get('1').__class__ == list:
+                continue
+            status._wan_macaddr = get_mac(item['MACAddress']) if item.get('MACAddress') else None
+            status._wan_ipv4_addr = get_ip(item['externalIPAddress'])
+            status._wan_ipv4_gateway = get_ip(item['defaultGateway'])
+            status.conn_type = item.get('name', '')
+            conn_status = item.get('connectionStatus')
+            status.internet_status = conn_status.lower() if conn_status else None
+            if 'eth' in item.get('X_TP_IfName', ''):
+                status.ewan_connected = (conn_status or '').lower() == 'connected'
+
+        if values['2'].__class__ != list:
+            status.wifi_2g_enable = bool(int(values['2']['enable']))
+        else:
+            status.wifi_2g_enable = bool(int(values['2'][0]['enable']))
+            status.wifi_5g_enable = bool(int(values['2'][1]['enable']))
+
+        if values['3'].__class__ != list:
+            status.guest_2g_enable = bool(int(values['3']['enable']))
+        else:
+            status.guest_2g_enable = bool(int(values['3'][0]['enable']))
+            status.guest_5g_enable = bool(int(values['3'][1]['enable']))
+
+        devices = {}
+        for val in self._to_list(values.get('4')):
+            if int(val['active']) == 0:
+                continue
+            conn = self.CLIENT_TYPES.get(int(val['X_TP_ConnType']))
+            if conn is None:
+                continue
+            elif conn == Connection.WIRED:
+                status.wired_total += 1
+            elif conn.is_guest_wifi():
+                status.guest_clients_total += 1
+            elif conn.is_host_wifi():
+                status.wifi_clients_total += 1
+            devices[val['MACAddress']] = Device(conn,
+                                                get_mac(val['MACAddress']),
+                                                get_ip(val['IPAddress']),
+                                                val['hostName'])
+
+        for val in self._to_list(values.get('5')):
+            if val['associatedDeviceMACAddress'] not in devices:
+                status.wifi_clients_total += 1
+                devices[val['associatedDeviceMACAddress']] = Device(
+                    Connection.HOST_2G,
+                    get_mac(val['associatedDeviceMACAddress']),
+                    get_ip('0.0.0.0'),
+                    '')
+            devices[val['associatedDeviceMACAddress']].packets_sent = int(val['X_TP_TotalPacketsSent'])
+            devices[val['associatedDeviceMACAddress']].packets_received = int(val['X_TP_TotalPacketsReceived'])
+
+        try:
+            stat_acts = [self.ActItem(self.ActItem.GL, 'STAT_ENTRY')]
+            _, stat_values = self.req_act(stat_acts)
+            for item in self._to_list(stat_values):
+                mac = item.get('macAddress')
+                if mac and mac in devices:
+                    devices[mac].down_speed = int(item.get('currBytesRx', 0))
+                    devices[mac].up_speed = int(item.get('currBytesTx', 0))
+                    devices[mac].traffic_usage = (int(item.get('totalBytesRx', 0)) +
+                                                  int(item.get('totalBytesTx', 0)))
+        except Exception:
+            pass
+
+        # CPU and memory. The MR/VR family exposes these through the DAILY_*
+        # objects rather than the DEV2_* ones used by TPLinkEXClient, and older
+        # firmwares omit them entirely, so probe once and stop asking on
+        # failure, as the IPv6 block below does.
+        # CPUUsage is a comma separated list with a trailing separator; the
+        # first value is the one the router's own status page displays.
+        if self._usage_support:
+            try:
+                usage_acts = [
+                    self.ActItem(self.ActItem.GET, 'DAILY_PROC_STAT', attrs=['CPUUsage']),
+                    self.ActItem(self.ActItem.GET, 'DAILY_MEM_STAT', attrs=['total', 'free']),
+                ]
+                _, usage_values = self.req_act(usage_acts)
+                # req_act unwraps a single-slot reply to the bare attribute dict
+                # (no '0'/'1' keys). Re-wrap so .get('0') / .get('1') stay
+                # consistent when only one of the DAILY_* objects is present.
+                if not usage_values:
+                    self._usage_support = False
+                    usage_values = {}
+                elif not isinstance(usage_values, dict):
+                    usage_values = {'0': usage_values}
+                elif '0' not in usage_values and '1' not in usage_values:
+                    usage_values = {'0': usage_values}
+
+                cpu = self._to_list(usage_values.get('0'))
+                cpu = cpu[0] if cpu else {}
+                cores = str(cpu.get('CPUUsage', '')).split(',')
+                if cores and cores[0] != '':
+                    try:
+                        status.cpu_usage = int(cores[0]) / 100
+                    except ValueError:
+                        pass
+
+                mem = self._to_list(usage_values.get('1'))
+                mem = mem[0] if mem else {}
+                try:
+                    total = int(mem.get('total', 0))
+                    if total:
+                        status.mem_usage = (total - int(mem.get('free', 0))) / total
+                except ValueError:
+                    pass
+            except Exception:
+                self._usage_support = False
+
+        # Separate WAN_IP_CONN request for IPv6 attrs: asking for them in the
+        # main status batch breaks some firmwares that lack IPv6 support, so we
+        # probe once and permanently disable further attempts on failure.
+        if self._ipv6_support:
+            try:
+                wan_aux_acts = [
+                    self.ActItem(
+                        self.ActItem.GS,
+                        'WAN_IP_CONN',
+                        attrs=['enable', 'X_TP_IPv6Enabled', 'X_TP_ExternalIPv6Address'],
+                    ),
+                ]
+                _, wan_aux_values = self.req_act(wan_aux_acts)
+                if wan_aux_values:
+                    for item in self._to_list(wan_aux_values):
+                        if int(item.get('enable', '0')) == 0 and wan_aux_values.__class__ == list:
+                            continue
+                        status.wan_ipv6_enabled = bool(int(item.get('X_TP_IPv6Enabled', '0')))
+                        status._wan_ipv6_addr = get_ipv6(item.get('X_TP_ExternalIPv6Address', '::'))
+                else:
+                    self._ipv6_support = False
+            except Exception:
+                self._ipv6_support = False
+
+        status.devices = list(devices.values())
+        status.clients_total = status.wired_total + status.wifi_clients_total + status.guest_clients_total
+
+        return status
 
     def get_ipv4_reservations(self) -> List[IPv4Reservation]:
         acts = [
@@ -405,7 +562,6 @@ class TPLinkMRClientBase(AbstractRouter):
         return act_types, act_data
 
     def req_act(self, acts: list):
-        acts = [self.ActItem(self.ActItem.GET, 'ONEMESH')]
         act_types, act_data = self._fill_acts(acts)
 
         data = '&'.join(act_types) + '\r\n' + ''.join(act_data)
