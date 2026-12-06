@@ -617,7 +617,8 @@ class TPLinkMRClientBase(AbstractRouter):
                     item = result.get(index)
                     if item is not None:
                         result[index].append(obj)
-                    else result[index] = obj
+                    else:
+                        result[index] = obj
                     obj = {}
             elif '=' in line:
                 key, value = line.split('=', 1)
