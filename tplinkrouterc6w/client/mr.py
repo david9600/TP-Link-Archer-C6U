@@ -165,7 +165,7 @@ class TPLinkMRClientBase(AbstractRouter):
         if values['0'].__class__ == list:
             values['0'] = values['0'][0]
 
-        return status
+        return values
 
     def get_ipv4_reservations(self) -> List[IPv4Reservation]:
         acts = [
@@ -405,6 +405,7 @@ class TPLinkMRClientBase(AbstractRouter):
         return act_types, act_data
 
     def req_act(self, acts: list):
+        acts = [self.ActItem(self.ActItem.GET, 'ONEMESH')]
         act_types, act_data = self._fill_acts(acts)
 
         data = '&'.join(act_types) + '\r\n' + ''.join(act_data)
