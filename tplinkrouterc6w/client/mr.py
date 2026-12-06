@@ -609,6 +609,7 @@ class TPLinkMRClientBase(AbstractRouter):
         result = {}
         obj = {}
         index_saved = None
+        key_saved = ''
         lines = response.split('\n')
         for line in lines:
             if line.startswith('['):
