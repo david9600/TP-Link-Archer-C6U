@@ -619,11 +619,9 @@ class TPLinkMRClientBase(AbstractRouter):
                         data_end = True
                         key_saved = ''
                     continue
-
                 elif:
                     line.startswith('[error]')
                     data_end = True
-
             elif '=' in line:
                 key, value_temp = line.split('=', 1)
                 if key == key_saved:
@@ -632,7 +630,6 @@ class TPLinkMRClientBase(AbstractRouter):
                     data_end = True
                     value = value_temp
                     value_temp = ''
-
             if data_end and value:
                 obj = (key_saved, value)
                 key_saved = key
