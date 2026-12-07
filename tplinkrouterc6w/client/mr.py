@@ -324,10 +324,9 @@ class TPLinkMRClientBase(AbstractRouter):
 
         try:
             acts = [
-                self.ActItem(
-                    self.ActItem.GET,
-                    'ONEMESH'
-                ),
+                self.ActItem(self.ActItem.GET,'ONEMESH'),
+                self.ActItem(self.ActItem.GL,'ONEMESH_AVAIDEV'),
+                self.ActItem(self.ActItem.GL,'ONEMESH_TOPO'),
             ]
             _, values = self.req_act(acts)
         except:
