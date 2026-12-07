@@ -322,6 +322,20 @@ class TPLinkMRClientBase(AbstractRouter):
         status.devices = list(devices.values())
         status.clients_total = status.wired_total + status.wifi_clients_total + status.guest_clients_total
 
+        try:
+            acts = [
+                self.ActItem(
+                    self.ActItem.GET,
+                    'ONEMESH'
+                ),
+            ]
+            _, values = self.req_act(acts)
+            if self._logger:
+                self._logger.info("acts: %s", acts)
+                self._logger.info(values)
+        except:
+            pass
+
         return status
 
     def get_ipv4_reservations(self) -> List[IPv4Reservation]:
