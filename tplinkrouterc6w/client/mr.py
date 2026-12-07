@@ -330,9 +330,6 @@ class TPLinkMRClientBase(AbstractRouter):
                 ),
             ]
             _, values = self.req_act(acts)
-            if self._logger:
-                self._logger.info("acts: %s", acts)
-                self._logger.info(values)
         except:
             pass
 
