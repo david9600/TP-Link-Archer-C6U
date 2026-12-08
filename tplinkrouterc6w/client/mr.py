@@ -379,8 +379,6 @@ class TPLinkMRClientBase(AbstractRouter):
             if topo_values:
                 # join multi-line response and convert to dict
                 topo_data = json_loads(''.join(d['topo'] for d in topo_values))
-                     
-                self._logger.info("topo_data: %s", topo_data)
 
             return self._parse_onemesh_clients(topo_data) if topo_data else []
 
