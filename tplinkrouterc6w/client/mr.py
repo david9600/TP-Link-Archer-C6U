@@ -335,32 +335,24 @@ class TPLinkMRClientBase(AbstractRouter):
 
         if self._onemesh:
             try:
-                acts = [
-                    self.ActItem(self.ActItem.GET, 'ONEMESH')
-                ]
-                _, onemesh_values = self.req_act(acts)
-                if self._logger:
-                    self._logger.info(onemesh_values)
-
                 # Tests found that the SET is needed before reading the topology
                 acts = [
                     self.ActItem(self.ActItem.SET, 'ONEMESH_RT', attrs=['action=1'])
                 ]
                 _, values = self.req_act(acts)
-
                 acts = [
                     self.ActItem(self.ActItem.GL, 'ONEMESH_TOPO'),
                 ]
-                _, topo = self.req_act(acts)
+                _, topo_values = self.req_act(acts)
                 if self._logger:
-                    self._logger.info(topo)
+                    self._logger.info(topo_values)
 
             except Exception:
                 self._onemesh = False
                 return []
 
-            if topo:
-                topo_data = ''.join(topo.values())
+            if topo_values:
+                topo_data = ''.join(d['topo']) for d in topo_values
                      
                 self._logger.info("topo_data: %s", topo_data)
 
