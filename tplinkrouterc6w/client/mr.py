@@ -614,42 +614,24 @@ class TPLinkMRClientBase(AbstractRouter):
     def _merge_response(response: str) -> dict:
         result = {}
         obj = {}
-        skip_obj = False
-        value_string = ''
         lines = response.split('\n')
         for line in lines:
             if line.startswith('['):
                 regexp = search(r'\[\d+,\d+,\d+,\d+,\d+,\d+](\d+)', line)
                 if regexp is not None:
-                    if not skip_obj:
-                        obj = {}
-                        index = regexp.group(1)
-                        item = result.get(index)
-                        if item is not None:
-                            if item.__class__ != list:
-                                result[index] = [item]
-                            result[index].append(obj)
-                        else:
-                            result[index] = obj
-                else:
-                    # e.g. at end of response [error] line
-                    if value_string:
-                        obj[key] = value_string
+                    obj = {}
+                    index = regexp.group(1)
+                    item = result.get(index)
+                    if item is not None:
+                        if item.__class__ != list:
+                            result[index] = [item]
+                        result[index].append(obj)
+                    else:
+                        result[index] = obj
                 continue
             if '=' in line:
                 key, value = line.split('=', 1)
-                if key == 'topo':
-                    # don't create new obj, just build the value string
-                    skip_obj = True
-                    value_string += value
-                    print("value_string: ", value_string)
-                else:
-                    if skip_obj:
-                        obj[key] = value_string
-                        value_string = ''
-                        skip_obj = False
-                    else:
-                        obj[key] = value
+                obj[key] = value
 
         return result if result else []
 
