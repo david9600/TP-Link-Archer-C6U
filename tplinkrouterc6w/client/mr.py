@@ -1,5 +1,6 @@
 from hashlib import md5, sha256
 from re import search
+from json import loads
 from time import time, sleep
 from urllib.parse import quote
 from requests import Session, Response
@@ -349,6 +350,7 @@ class TPLinkMRClientBase(AbstractRouter):
                 return []
 
             if topo_values:
+                # join multi-line response and convert to dict
                 topo_data = json.loads(''.join(d['topo'] for d in topo_values))
                      
                 self._logger.info("topo_data: %s", topo_data)
