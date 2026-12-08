@@ -359,9 +359,30 @@ class TPLinkMRClientBase(AbstractRouter):
                 self._onemesh = False
                 return []
 
+            if topo_values:
+                for item in topo_values:
+                    self._logger.info("item: %s", item)
+
             # return self._parse_onemesh_nodes(data) if data else []
 
         return []
+
+    def _parse_onemesh_nodes(self, data: dict) -> list[MeshNode]:
+        # Only fields also present on an EasyMesh device-list rows; 
+        # richer radio metrics come from get_mesh_clients().
+        mesh_nodes = []
+        main = MeshNode()
+        main._macaddr = get_mac(data['mac']) if data.get('mac') else None
+        main._ipaddr = get_ip(data['ip']) if data.get('ip') else None
+        main.name = data.get('name')
+        main.model = data.get('model')
+        main.role = 'master'
+        main.device_type = data.get('device_type')
+        main.mesh_type = 'onemesh'
+        main.client_num = self._mesh_optional_int(data.get('mesh_nclient_num'))
+        mesh_nodes.append(main)
+        return mesh_nodes
+
 
     def get_ipv4_reservations(self) -> List[IPv4Reservation]:
         acts = [
@@ -605,13 +626,8 @@ class TPLinkMRClientBase(AbstractRouter):
 
         data = '&'.join(act_types) + '\r\n' + ''.join(act_data)
 
-        if self._logger:
-            self._logger.info("req_act data: %s", data)
-
         url = self._get_url('cgi_gdpr')
         (code, response) = self._request(url, data_str=data, encrypt=True)
-        if self._logger:
-            self._logger.info("req_act response: %s", response)
 
         if code != 200:
             error = self.ROUTER_NAME + ' -  Response with error; Request {} - Response {}'.format(data, response)
@@ -620,9 +636,6 @@ class TPLinkMRClientBase(AbstractRouter):
             raise ClientError(error)
 
         result = self._merge_response(response)
-
-        if self._logger is not None:
-            self._logger.info("_merge_response result: %s", result)
 
         return response, result.get('0') if len(result) == 1 and result.get('0') else result
 
