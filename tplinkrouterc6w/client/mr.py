@@ -349,7 +349,7 @@ class TPLinkMRClientBase(AbstractRouter):
                 return []
 
             if topo_values:
-                topo_data = ''.join(d['topo'] for d in topo_values)
+                topo_data = json.loads(''.join(d['topo'] for d in topo_values))
                      
                 self._logger.info("topo_data: %s", topo_data)
 
