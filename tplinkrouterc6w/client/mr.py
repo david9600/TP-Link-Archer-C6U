@@ -340,7 +340,7 @@ class TPLinkMRClientBase(AbstractRouter):
             if self._onemesh_probe:
                 self._onemesh_probe = False
                 try:
-                    acts = [self.ActItem(self.ActItem.GET, 'ONEMESH')]
+                    acts = [self.ActItem(self.ActItem.GET, 'ONEMES')]
                     _, values = self.req_act(acts)
                     self._logger.info("GET result: %s", values)
                 except:
