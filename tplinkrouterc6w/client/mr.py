@@ -356,6 +356,36 @@ class TPLinkMRClientBase(AbstractRouter):
 
         return self._parse_onemesh_nodes(topo_data) if topo_data else []
 
+    def get_mesh_clients(self) -> list[MeshApClients]:
+        """Return mesh APs with the clients reported by each.
+
+        OneMesh returns nodes and clients in one ``mesh_topology`` payload. 
+        Returns an empty list on routers without OneMesh 
+        (same latches as ``get_mesh_nodes``).
+        """
+        if self._onemesh:
+            try:
+                # Tests found that the SET is needed before reading the topology
+                acts = [self.ActItem(self.ActItem.SET, 'ONEMESH_RT', attrs=['action=1'])]
+                _, values = self.req_act(acts)
+
+                acts = [self.ActItem(self.ActItem.GL, 'ONEMESH_TOPO'),]
+                _, topo_values = self.req_act(acts)
+
+            except Exception:
+                self._onemesh = False
+                return []
+
+            if topo_values:
+                # join multi-line response and convert to dict
+                topo_data = json_loads(''.join(d['topo'] for d in topo_values))
+                     
+                self._logger.info("topo_data: %s", topo_data)
+
+            return self._parse_onemesh_clients(topo_data) if topo_data else []
+
+        return []
+
     @staticmethod
     def _mesh_optional_int(value) -> int | None:
         try:
@@ -395,7 +425,6 @@ class TPLinkMRClientBase(AbstractRouter):
             mesh_node.name = item.get('name')
             mesh_node.model = item.get('model')
             mesh_node.role = 'extender'
-            mesh_node.status = item.get('status')
             mesh_node.device_type = item.get('device_type')
             mesh_node.mesh_type = 'onemesh'
             mesh_node.location = item.get('location')
@@ -409,7 +438,8 @@ class TPLinkMRClientBase(AbstractRouter):
         mesh_sclient_data: list[MeshApClients] = []
 
         clients: list[MeshClient] = []
-        for item in self._mesh_item_list(data.get('mesh_nclient_list')):
+        # for each client on 'master' node
+        for item in self._mesh_item_list(data.get('nclis')):
             if not isinstance(item, dict) or not item.get('mac'):
                 continue
             client = MeshClient()
@@ -417,9 +447,6 @@ class TPLinkMRClientBase(AbstractRouter):
             if item.get('ip'):
                 client._ipaddr = get_ip(item['ip'])
             client.hostname = item.get('name')
-            # Main-node clients use wire_type; extender clients use connection_type.
-            client.connection_type = item.get('wire_type')
-            client.guest = item.get('guest')
             client.device_type = item.get('device_type')
             clients.append(client)
 
@@ -430,11 +457,12 @@ class TPLinkMRClientBase(AbstractRouter):
             ap_entry.clients = clients
             mesh_sclient_data.append(ap_entry)
 
-        for ap in self._mesh_item_list(data.get('mesh_sclient_list')):
+        # For each extender/satellite
+        for ap in self._mesh_item_list(data.get('sclis')):
             if not isinstance(ap, dict) or not ap.get('mac'):
                 continue
             clients = []
-            for nclient in self._mesh_item_list(ap.get('mesh_nclient_list')):
+            for nclient in self._mesh_item_list(ap.get('nclis')):
                 if not isinstance(nclient, dict) or not nclient.get('mac'):
                     continue
                 client = MeshClient()
@@ -442,8 +470,6 @@ class TPLinkMRClientBase(AbstractRouter):
                 if nclient.get('ip'):
                     client._ipaddr = get_ip(nclient['ip'])
                 client.hostname = nclient.get('name')
-                client.connection_type = nclient.get('connection_type')
-                client.guest = nclient.get('guest')
                 client.device_type = nclient.get('device_type')
                 clients.append(client)
 
