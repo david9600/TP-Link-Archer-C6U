@@ -332,21 +332,14 @@ class TPLinkMRClientBase(AbstractRouter):
         the form with an error, which latches ``_onemesh`` off so later
         ``get_mesh_nodes`` / ``get_mesh_clients`` calls skip the probe.
         """
-
         if self._onemesh:
             try:
                 # Tests found that the SET is needed before reading the topology
-                acts = [
-                    self.ActItem(self.ActItem.SET, 'ONEMESH_RT', attrs=['action=1'])
-                ]
+                acts = [self.ActItem(self.ActItem.SET, 'ONEMESH_RT', attrs=['action=1'])]
                 _, values = self.req_act(acts)
 
-                acts = [
-                    self.ActItem(self.ActItem.GL, 'ONEMESH_TOPO'),
-                ]
+                acts = [self.ActItem(self.ActItem.GL, 'ONEMESH_TOPO'),]
                 _, topo_values = self.req_act(acts)
-                if self._logger:
-                    self._logger.info(topo_values)
 
             except Exception:
                 self._onemesh = False
@@ -357,9 +350,20 @@ class TPLinkMRClientBase(AbstractRouter):
                      
                 self._logger.info("topo_data: %s", topo_data)
 
-            # return self._parse_onemesh_nodes(topo_data) if topo_data else []
+        return self._parse_onemesh_nodes(topo_data) if topo_data else []
 
-        return []
+    @staticmethod
+    def _mesh_optional_int(value) -> int | None:
+        try:
+            if value is None or (isinstance(value, str) and not value.strip()):
+                return None
+            return int(value)
+        except (TypeError, ValueError):
+            return None
+
+    @staticmethod
+    def _mesh_item_list(value) -> list:
+        return value if isinstance(value, list) else []
 
     def _parse_onemesh_nodes(self, data: dict) -> list[MeshNode]:
         # Only fields also present on an EasyMesh device-list rows; 
@@ -373,10 +377,88 @@ class TPLinkMRClientBase(AbstractRouter):
         main.role = 'master'
         main.device_type = data.get('device_type')
         main.mesh_type = 'onemesh'
-        main.client_num = self._mesh_optional_int(data.get('mesh_nclient_num'))
+        main.client_num = self._mesh_optional_int(data.get('ncli_num'))
         mesh_nodes.append(main)
-        return mesh_nodes
 
+        for item in self._mesh_item_list(data.get('sclis')):
+            if not isinstance(item, dict):
+                continue
+            mesh_node = MeshNode()
+            mesh_node._macaddr = get_mac(item['mac']) if item.get('mac') else None
+            mesh_node._ipaddr = get_ip(item['ip']) if item.get('ip') else None
+            if main._macaddr is not None:
+                mesh_node._parent_macaddr = main._macaddr
+            mesh_node.name = item.get('name')
+            mesh_node.model = item.get('model')
+            mesh_node.role = 'extender'
+            mesh_node.status = item.get('status')
+            mesh_node.device_type = item.get('device_type')
+            mesh_node.mesh_type = 'onemesh'
+            mesh_node.location = item.get('location')
+            mesh_node.client_num = self._mesh_optional_int(item.get('ncli_num'))
+            mesh_node.signal_level = self._mesh_optional_int(item.get('signal'))
+            mesh_nodes.append(mesh_node)
+
+        return mesh_nodes
+    
+    def _parse_onemesh_clients(self, data: dict) -> list[MeshApClients]:
+        mesh_sclient_data: list[MeshApClients] = []
+
+        clients: list[MeshClient] = []
+        for item in self._mesh_item_list(data.get('mesh_nclient_list')):
+            if not isinstance(item, dict) or not item.get('mac'):
+                continue
+            client = MeshClient()
+            client._macaddr = get_mac(item['mac'])
+            if item.get('ip'):
+                client._ipaddr = get_ip(item['ip'])
+            client.hostname = item.get('name')
+            # Main-node clients use wire_type; extender clients use connection_type.
+            client.connection_type = item.get('wire_type')
+            client.guest = item.get('guest')
+            client.device_type = item.get('device_type')
+            clients.append(client)
+
+        if data.get('mac'):
+            ap_entry = MeshApClients()
+            ap_entry._macaddr = get_mac(data['mac'])
+            ap_entry.name = data.get('name')
+            ap_entry.clients = clients
+            mesh_sclient_data.append(ap_entry)
+
+        for ap in self._mesh_item_list(data.get('mesh_sclient_list')):
+            if not isinstance(ap, dict) or not ap.get('mac'):
+                continue
+            clients = []
+            for nclient in self._mesh_item_list(ap.get('mesh_nclient_list')):
+                if not isinstance(nclient, dict) or not nclient.get('mac'):
+                    continue
+                client = MeshClient()
+                client._macaddr = get_mac(nclient['mac'])
+                if nclient.get('ip'):
+                    client._ipaddr = get_ip(nclient['ip'])
+                client.hostname = nclient.get('name')
+                client.connection_type = nclient.get('connection_type')
+                client.guest = nclient.get('guest')
+                client.device_type = nclient.get('device_type')
+                clients.append(client)
+
+            ap_entry = MeshApClients()
+            ap_entry.name = ap.get('name')
+            ap_entry._macaddr = get_mac(ap['mac'])
+            if ap.get('mac_24g'):
+                ap_entry._macaddr_24g = get_mac(ap['mac_24g'])
+            if ap.get('mac_5g'):
+                ap_entry._macaddr_5g = get_mac(ap['mac_5g'])
+            if ap.get('mac_6g'):
+                ap_entry._macaddr_6g = get_mac(ap['mac_6g'])
+            ap_entry.link_speed_24g = self._mesh_optional_int(ap.get('link_speed_24g'))
+            ap_entry.link_speed_5g = self._mesh_optional_int(ap.get('link_speed_5g'))
+            ap_entry.link_speed_6g = self._mesh_optional_int(ap.get('link_speed_6g'))
+            ap_entry.clients = clients
+            mesh_sclient_data.append(ap_entry)
+
+        return mesh_sclient_data
 
     def get_ipv4_reservations(self) -> List[IPv4Reservation]:
         acts = [
