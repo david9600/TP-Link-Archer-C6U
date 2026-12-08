@@ -351,19 +351,20 @@ class TPLinkMRClientBase(AbstractRouter):
                 acts = [
                     self.ActItem(self.ActItem.GL, 'ONEMESH_TOPO'),
                 ]
-                _, topo_values = self.req_act(acts)
+                _, topo = self.req_act(acts)
                 if self._logger:
-                    self._logger.info(topo_values)
+                    self._logger.info(topo)
 
             except Exception:
                 self._onemesh = False
                 return []
 
-            if topo_values:
-                for item in topo_values:
-                    self._logger.info("item: %s", item)
+            if topo:
+                topo_data = ''.join(topo.values())
+                     
+                self._logger.info("topo_data: %s", topo_data)
 
-            # return self._parse_onemesh_nodes(data) if data else []
+            # return self._parse_onemesh_nodes(topo_data) if topo_data else []
 
         return []
 
