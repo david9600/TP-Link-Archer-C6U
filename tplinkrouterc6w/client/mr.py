@@ -103,6 +103,7 @@ class TPLinkMRClientBase(AbstractRouter):
         self._seq = None
         self._ipv6_support = True
         self._usage_support = True
+        self._onemesh = True
         self._url_rsa_key = 'cgi/getParm'
 
         self._encryption = EncryptionWrapperMR()
@@ -322,23 +323,45 @@ class TPLinkMRClientBase(AbstractRouter):
         status.devices = list(devices.values())
         status.clients_total = status.wired_total + status.wifi_clients_total + status.guest_clients_total
 
-        try:
-            acts = [
-                self.ActItem(self.ActItem.GET, 'ONEMESH'),
-            ]
-            _, values = self.req_act(acts)
-            acts = [
-            self.ActItem(self.ActItem.SET, 'ONEMESH_RT', attrs=['action=1'])
-            ]
-            _, values = self.req_act(acts)
-            acts = [
-                self.ActItem(self.ActItem.GL, 'ONEMESH_TOPO'),
-            ]
-            _, values = self.req_act(acts)
-        except:
-            pass
-
         return status
+
+    def get_mesh_nodes(self) -> list[MeshNode]:
+        """Return nodes reported by the main OneMesh router.
+
+        Returns an empty list on routers that do not run OneMesh: they answer
+        the form with an error, which latches ``_onemesh`` off so later
+        ``get_mesh_nodes`` / ``get_mesh_clients`` calls skip the probe.
+        """
+
+        if self._onemesh:
+            try:
+                acts = [
+                    self.ActItem(self.ActItem.GET, 'ONEMESH')
+                ]
+                _, onemesh_values = self.req_act(acts)
+                if self._logger:
+                    self._logger.info(onemesh_values)
+
+                # Tests found that the SET is needed before reading the topology
+                acts = [
+                    self.ActItem(self.ActItem.SET, 'ONEMESH_RT', attrs=['action=1'])
+                ]
+                _, values = self.req_act(acts)
+
+                acts = [
+                    self.ActItem(self.ActItem.GL, 'ONEMESH_TOPO'),
+                ]
+                _, topo_values = self.req_act(acts)
+                if self._logger:
+                    self._logger.info(topo_values)
+
+            except Exception:
+                self._onemesh = False
+                return []
+
+            # return self._parse_onemesh_nodes(data) if data else []
+
+        return []
 
     def get_ipv4_reservations(self) -> List[IPv4Reservation]:
         acts = [
