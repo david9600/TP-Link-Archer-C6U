@@ -340,6 +340,7 @@ class TPLinkMRClientBase(AbstractRouter):
                     self.ActItem(self.ActItem.SET, 'ONEMESH_RT', attrs=['action=1'])
                 ]
                 _, values = self.req_act(acts)
+
                 acts = [
                     self.ActItem(self.ActItem.GL, 'ONEMESH_TOPO'),
                 ]
@@ -352,7 +353,7 @@ class TPLinkMRClientBase(AbstractRouter):
                 return []
 
             if topo_values:
-                topo_data = ''.join(d['topo']) for d in topo_values
+                topo_data = ''.join(d['topo'] for d in topo_values)
                      
                 self._logger.info("topo_data: %s", topo_data)
 
