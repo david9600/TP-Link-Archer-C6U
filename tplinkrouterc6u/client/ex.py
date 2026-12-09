@@ -81,7 +81,9 @@ class TPLinkEXClient(TPLinkMRClientBase):
             self.attrs = attrs
 
     # Optional multi-WAN / uptime fields; probed separately so firmwares that reject unknown attrs stay safe
-    _WAN_DETAIL_ATTRS = ['serviceType', 'connType', 'connStatusV4', 'connStatusV6', 'connIPv6Address', 'X_TP_Uptime']
+    _WAN_DETAIL_ATTRS = ['serviceType', 'connStatusV4', 'X_TP_Uptime',
+        'connType', 'connStatusV6', 'connIPv6Enabled', 'connIPv6Address'
+    ]
 
     def __init__(self, host: str, password: str, username: str = 'user', logger: Logger = None,
                  verify_ssl: bool = True, timeout: int = 30) -> None:
@@ -587,7 +589,7 @@ class TPLinkEXClient(TPLinkMRClientBase):
         return ipv4_status
 
     def get_ipv6_status(self) -> IPv6Status:
-        # These are in addition to _WAN_DETAIL_ATTRS which include connStatusV6 and connIPv6Address
+        # These are in addition to _WAN_DETAIL_ATTRS which include connType, connStatusV6 and connIPv6Address
         wan_attrs = ['enable', 'MACAddr', 'connIPv6Gateway', 'name', 'connIPv6AddressType',
                      'connIPv6DnsServer', 'connIPv6PrefixLength']
 
