@@ -81,7 +81,7 @@ class TPLinkEXClient(TPLinkMRClientBase):
             self.attrs = attrs
 
     # Optional multi-WAN / uptime fields; probed separately so firmwares that reject unknown attrs stay safe
-    _WAN_DETAIL_ATTRS = ['serviceType', 'connType' 'connStatusV4', 'connStatusV6', 'connIPv6Address', 'X_TP_Uptime']
+    _WAN_DETAIL_ATTRS = ['serviceType', 'connType', 'connStatusV4', 'connStatusV6', 'connIPv6Address', 'X_TP_Uptime']
 
     def __init__(self, host: str, password: str, username: str = 'user', logger: Logger = None,
                  verify_ssl: bool = True, timeout: int = 30) -> None:
