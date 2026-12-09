@@ -348,6 +348,9 @@ class TPLinkEXClient(TPLinkMRClientBase):
             status._wan_macaddr = get_mac(item['MACAddr']) if item.get('MACAddr') else None
             status._wan_ipv4_addr = get_ip(item['connIPv4Address']) if item.get('connIPv4Address') else None
             status._wan_ipv4_gateway = get_ip(item['connIPv4Gateway']) if item.get('connIPv4Address') else None
+            status.conn_type = item.get('name', '')
+            conn_status = item.get('connectionStatus')
+            status.internet_status = conn_status.lower() if conn_status else None
             uptime = item.get('X_TP_Uptime', '')
             status.wan_ipv4_uptime = int(uptime) if str(uptime or '').isdigit() else None
 
