@@ -356,7 +356,7 @@ class TPLinkEXClient(TPLinkMRClientBase):
             status._wan_macaddr = get_mac(item['MACAddr']) if item.get('MACAddr') else None
             status._wan_ipv4_addr = get_ip(item['connIPv4Address']) if item.get('connIPv4Address') else None
             status._wan_ipv4_gateway = get_ip(item['connIPv4Gateway']) if item.get('connIPv4Address') else None
-            status._wan_ipv6_addr = get_ip(item['connIPv6Address']) if item.get('connIPv6Address') else None
+            status._wan_ipv6_addr = get_ipv6(item['connIPv6Address']) if item.get('connIPv6Address') else None
             status.wan_ipv6_enabled = bool(int(item.get('connIPv6Enabled', '0')))
             status.conn_type = item.get('connType', '')
             conn_status = item.get('connStatusV4')
