@@ -589,7 +589,7 @@ class TPLinkEXClient(TPLinkMRClientBase):
         return ipv4_status
 
     def get_ipv6_status(self) -> IPv6Status:
-        # These are in addition to _WAN_DETAIL_ATTRS which include connType, connStatusV6 and connIPv6Address
+        # These are in addition to _WAN_DETAIL_ATTRS
         wan_attrs = ['enable', 'MACAddr', 'connIPv6Gateway', 'name', 'connIPv6AddressType',
                      'connIPv6DnsServer', 'connIPv6PrefixLength']
 
