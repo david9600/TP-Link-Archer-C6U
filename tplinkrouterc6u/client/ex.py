@@ -587,13 +587,14 @@ class TPLinkEXClient(TPLinkMRClientBase):
         return ipv4_status
 
     def get_ipv6_status(self) -> IPv6Status:
-        wan_attrs = ['enable', 'MACAddr', 'connIPv6Address', 'connIPv6Gateway', 'name', 'connIPv6AddressType',
-                     'connType', 'connStatusV6', 'connIPv6DnsServer', 'connIPv6PrefixLength']
-        
-        ipv6_status = IPv6Status()
+        # These are in addition to _WAN_DETAIL_ATTRS which include connStatusV6 and connIPv6Address
+        wan_attrs = ['enable', 'MACAddr', 'connIPv6Gateway', 'name', 'connIPv6AddressType',
+                     'connType', 'connIPv6DnsServer', 'connIPv6PrefixLength']
+
         wan_detail = self._probe_wan_detail(wan_attrs)
         if wan_detail is not None:
             wan = wan_detail
+        ipv6_status = IPv6Status()
         for item in self._select_wan(wan):
             ipv6_status._wan_ipv6_enabled = bool(int(item.get('connIPv6Enabled', '0')))
             ipv6_status._wan_ipv6_conn_status = item.get('connStatusV6', '')
