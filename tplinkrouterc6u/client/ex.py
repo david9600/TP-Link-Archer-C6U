@@ -256,6 +256,13 @@ class TPLinkEXClient(TPLinkMRClientBase):
 
         return devices
 
+    def get_wan(self) -> dict:
+        acts = [
+            self.ActItem(self.ActItem.GL, 'DEV2_ADT_WAN'),
+        ]
+        _, values = self.req_act(acts)
+        return values
+
     def get_status(self) -> Status:
         status = Status()
         wan_attrs = ['enable', 'MACAddr', 'connIPv4Address', 'connIPv4Gateway']
