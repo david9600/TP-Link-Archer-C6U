@@ -154,6 +154,14 @@ class TPLinkMRClientBase(AbstractRouter):
 
         return firmware
 
+    def get_wan(self) -> dict:
+        acts = [
+            self.ActItem(self.ActItem.GS, 'WAN_IP_CONN'),
+        ]
+        _, values = self.req_act(acts)
+
+        return values
+
     def get_status(self) -> Status:
         status = Status()
         acts = [
