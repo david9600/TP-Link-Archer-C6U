@@ -597,7 +597,7 @@ class TPLinkEXClient(TPLinkMRClientBase):
 
         ipv6_status = IPv6Status()
         for item in self._select_wan(wan_detail):
-            ipv6_status._wan_ipv6_enabled = bool(int(item.get('connIPv6Enabled', '0')))
+            ipv6_status.wan_ipv6_enabled = bool(int(item.get('connIPv6Enabled', '0')))
             ipv6_status._wan_ipv6_conn_status = item.get('connStatusV6', '')
             ipv6_status._wan_ipv6_addr_type = item.get('connIPv6AddressType', '')
             ipv6_status._wan_ipv6_conntype = get_value(item, ['connType'], '')
