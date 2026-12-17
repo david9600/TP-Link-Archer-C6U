@@ -394,6 +394,7 @@ class TPLinkMRClientBase(AbstractRouter):
                     chunks.append(unescape_act_attr_value(item['topo']))
             if not chunks:
                 return {}
+            self._logger.info("topo json: %s", json_loads(''.join(chunks)))
             return json_loads(''.join(chunks))
         except Exception:
             self._onemesh = False
