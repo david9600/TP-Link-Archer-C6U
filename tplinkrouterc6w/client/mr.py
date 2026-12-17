@@ -10,6 +10,7 @@ from tplinkrouterc6w.common.helper import (
 )
 from tplinkrouterc6w.common.encryption import EncryptionWrapperMR, EncryptionWrapperMRGCM, EncryptionWrapperMRECC
 from json import loads as json_loads
+from types import MappingProxyType
 from tplinkrouterc6w.common.package_enum import Connection, VPN
 from tplinkrouterc6w.common.dataclass import (
     Firmware,
@@ -24,6 +25,7 @@ from tplinkrouterc6w.common.dataclass import (
     IPv6Status,
     SMS,
     LTEStatus,
+    ServingCell,
     VPNStatus,
     DSLStatus,
 )
@@ -158,7 +160,6 @@ class TPLinkMRClientBase(AbstractRouter):
                             values.get('softwareVersion', ''))
 
         return firmware
-
 
     def get_status(self) -> Status:
         status = Status()
@@ -333,67 +334,70 @@ class TPLinkMRClientBase(AbstractRouter):
         """Return nodes reported by the main OneMesh router.
 
         Returns an empty list on routers that do not run OneMesh: they answer
-        the form with an error, which latches ``_onemesh`` off so later
+        the OID with an error, which latches ``_onemesh`` off so later
         ``get_mesh_nodes`` / ``get_mesh_clients`` calls skip the probe.
         """
-        if self._onemesh:
-            if self._onemesh_probe:
-                self._onemesh_probe = False
-                try:
-                    acts = [self.ActItem(self.ActItem.GET, 'ONEMESH')]
-                    _, values = self.req_act(acts)
-                    self._logger.info("GET result: %s", values)
-                except:
-                    self._onemesh = False
-                if not values:
-                    self._onemesh = False
-                    return []
-            try:
-                # Tests found that the SET is needed before reading the topology
-                acts = [self.ActItem(self.ActItem.SET, 'ONEMESH_RT', attrs=['action=1'])]
-                _, values = self.req_act(acts)
-                acts = [self.ActItem(self.ActItem.GL, 'ONEMESH_TOPO')]
-                _, topo_values = self.req_act(acts)
-                self._logger.info("TOPO result: %s", topo_values)
-            except Exception:
-                self._onemesh = False
-                return []
-
-            if topo_values:
-                # join multi-line response and convert to dict
-                topo_data = json_loads(''.join(d['topo'] for d in topo_values))
-                     
-                self._logger.info("topo_data: %s", topo_data)
-
-        return self._parse_onemesh_nodes(topo_data) if topo_data else []
+        data = self._load_onemesh_topo()
+        if not data:
+            return []
+        return self._parse_onemesh_nodes(data)
 
     def get_mesh_clients(self) -> list[MeshApClients]:
         """Return mesh APs with the clients reported by each.
 
-        OneMesh returns nodes and clients in one ``mesh_topology`` payload. 
-        Returns an empty list on routers without OneMesh 
-        (same latches as ``get_mesh_nodes``).
+        OneMesh returns nodes and clients in one ``ONEMESH_TOPO`` payload.
+        Returns an empty list on routers without OneMesh
+        (same latch as ``get_mesh_nodes``).
         """
-        if self._onemesh:
+        data = self._load_onemesh_topo()
+        if not data:
+            return []
+        return self._parse_onemesh_clients(data)
+
+    def _load_onemesh_topo(self) -> dict | None:
+        """Probe OneMesh, refresh topology, return the parsed JSON dict.
+
+        A successful empty topology is ``{}`` (callers treat it as no nodes).
+        Unsupported OIDs or request/parse errors latch ``_onemesh`` off and
+        return ``None``. The read-only ``GET ONEMESH`` probe always runs before
+        ``SET ONEMESH_RT``, including when ``get_mesh_clients`` is called first.
+        """
+        if not self._onemesh:
+            return None
+
+        if self._onemesh_probe:
+            self._onemesh_probe = False
             try:
-                # Tests found that the SET is needed before reading the topology
-                acts = [self.ActItem(self.ActItem.SET, 'ONEMESH_RT', attrs=['action=1'])]
+                acts = [self.ActItem(self.ActItem.GET, 'ONEMESH')]
                 _, values = self.req_act(acts)
-
-                acts = [self.ActItem(self.ActItem.GL, 'ONEMESH_TOPO'),]
-                _, topo_values = self.req_act(acts)
-
             except Exception:
                 self._onemesh = False
-                return []
+                return None
+            if not values:
+                self._onemesh = False
+                return None
 
-            if topo_values:
-                # join multi-line response and convert to dict
-                topo_data = json_loads(''.join(d['topo'] for d in topo_values))
+        try:
+            # Firmware needs SET ONEMESH_RT before GL ONEMESH_TOPO returns data.
+            acts = [self.ActItem(self.ActItem.SET, 'ONEMESH_RT', attrs=['action=1'])]
+            self.req_act(acts)
 
-            return self._parse_onemesh_clients(topo_data) if topo_data else []
+            acts = [self.ActItem(self.ActItem.GL, 'ONEMESH_TOPO')]
+            _, topo_values = self.req_act(acts)
 
-        return []
+            if not topo_values:
+                return {}
+            self._logger.info("topo_values: %s", topo_values)
+            chunks = []
+            for item in self._to_list(topo_values):
+                if isinstance(item, dict) and item.get('topo') is not None:
+                    chunks.append(unescape_act_attr_value(item['topo']))
+            if not chunks:
+                return {}
+            return json_loads(''.join(chunks))
+        except Exception:
+            self._onemesh = False
+            return None
 
     @staticmethod
     def _mesh_optional_int(value) -> int | None:
@@ -409,15 +413,15 @@ class TPLinkMRClientBase(AbstractRouter):
         return value if isinstance(value, list) else []
 
     def _parse_onemesh_nodes(self, data: dict) -> list[MeshNode]:
-        # Only fields also present on an EasyMesh device-list rows; 
-        # richer radio metrics come from get_mesh_clients().
+        # Same MeshNode fields as C6U OneMesh; MR/VR act payloads use short keys
+        # (sclis / ncli_num / signal). Richer radio metrics come from get_mesh_clients().
         mesh_nodes = []
         main = MeshNode()
         main._macaddr = get_mac(data['mac']) if data.get('mac') else None
         main._ipaddr = get_ip(data['ip']) if data.get('ip') else None
         main.name = data.get('name')
         main.model = data.get('model')
-        main.role = 'master'
+        main.role = 'main_router'
         main.device_type = data.get('device_type')
         main.mesh_type = 'onemesh'
         main.client_num = self._mesh_optional_int(data.get('ncli_num'))
@@ -434,20 +438,22 @@ class TPLinkMRClientBase(AbstractRouter):
             mesh_node.name = item.get('name')
             mesh_node.model = item.get('model')
             mesh_node.role = 'extender'
+            mesh_node.status = item.get('status')
             mesh_node.device_type = item.get('device_type')
             mesh_node.mesh_type = 'onemesh'
             mesh_node.location = item.get('location')
             mesh_node.client_num = self._mesh_optional_int(item.get('ncli_num'))
+            # VR400 OneMesh reports a bar-style level in ``signal`` (same field
+            # family as C6U OneMesh signal_strength), so it lands in signal_level.
             mesh_node.signal_level = self._mesh_optional_int(item.get('signal'))
             mesh_nodes.append(mesh_node)
 
         return mesh_nodes
-    
+
     def _parse_onemesh_clients(self, data: dict) -> list[MeshApClients]:
         mesh_sclient_data: list[MeshApClients] = []
 
         clients: list[MeshClient] = []
-        # for each client on 'master' node
         for item in self._mesh_item_list(data.get('nclis')):
             if not isinstance(item, dict) or not item.get('mac'):
                 continue
@@ -456,6 +462,9 @@ class TPLinkMRClientBase(AbstractRouter):
             if item.get('ip'):
                 client._ipaddr = get_ip(item['ip'])
             client.hostname = item.get('name')
+            # Main-node clients may use wire_type; fall back to connection_type.
+            client.connection_type = item.get('wire_type') or item.get('connection_type')
+            client.guest = item.get('guest')
             client.device_type = item.get('device_type')
             clients.append(client)
 
@@ -466,7 +475,6 @@ class TPLinkMRClientBase(AbstractRouter):
             ap_entry.clients = clients
             mesh_sclient_data.append(ap_entry)
 
-        # For each extender/satellite
         for ap in self._mesh_item_list(data.get('sclis')):
             if not isinstance(ap, dict) or not ap.get('mac'):
                 continue
@@ -479,6 +487,8 @@ class TPLinkMRClientBase(AbstractRouter):
                 if nclient.get('ip'):
                     client._ipaddr = get_ip(nclient['ip'])
                 client.hostname = nclient.get('name')
+                client.connection_type = nclient.get('connection_type') or nclient.get('wire_type')
+                client.guest = nclient.get('guest')
                 client.device_type = nclient.get('device_type')
                 clients.append(client)
 
@@ -1219,6 +1229,93 @@ class TPLinkMRClient(TPLinkMRClientBase):
         status.isp_name = values['3']['ispName']
 
         return status
+
+    # LTE_NET_STATUS.rfInfoBand is the modem's "active band" value as defined by QMI NAS
+    # (libqmi QmiNasActiveBand, E-UTRAN entries), not the 3GPP band number: 122 is B3.
+    _LTE_ACTIVE_BANDS = MappingProxyType({
+        120: 1, 121: 2, 122: 3, 123: 4, 124: 5, 125: 6, 126: 7, 127: 8, 128: 9, 129: 10,
+        130: 11, 131: 12, 132: 13, 133: 14, 134: 17, 135: 33, 136: 34, 137: 35, 138: 36,
+        139: 37, 140: 38, 141: 39, 142: 40, 143: 18, 144: 19, 145: 20, 146: 21, 147: 24,
+        148: 25, 149: 41, 150: 42, 151: 43, 152: 23, 153: 26, 154: 32, 155: 125, 156: 126,
+        157: 127, 158: 28, 159: 29, 160: 30, 161: 66, 162: 250, 163: 46, 164: 27, 165: 31,
+        166: 47, 167: 48, 168: 71,
+    })
+    _lte_cell_lock_support = True
+
+    @staticmethod
+    def _lte_optional_int(raw: str | None, base: int = 10) -> int | None:
+        try:
+            return int(raw, base)
+        except (TypeError, ValueError):
+            return None
+
+    @classmethod
+    def _lte_level(cls, raw: str | None) -> int | None:
+        # these firmwares report 0 for a reading they do not have (e.g. rfInfoRssi on TL-MR110)
+        value = cls._lte_optional_int(raw)
+        return None if value == 0 else value
+
+    def get_lte_serving_cells(self) -> List[ServingCell]:
+        """Serving LTE cell: band, EARFCN, RSRP, RSRQ and RSSI from LTE_NET_STATUS.
+
+        PCI and cell ID come from LTE_CELL_LOCK on firmwares that have a cell lock, and only
+        while the lock is off: with the lock on, that object holds the lock target, which is not
+        necessarily the cell the modem is camped on.
+        """
+        acts = [
+            self.ActItem(self.ActItem.GET, 'WAN_LTE_LINK_CFG', '2,1,0,0,0,0', attrs=['networkType']),
+            self.ActItem(self.ActItem.GET, 'LTE_NET_STATUS', '2,1,0,0,0,0',
+                         attrs=['rfInfoBand', 'rfInfoChannel', 'rfInfoRssi', 'rfInfoRsrp', 'rfInfoRsrq']),
+        ]
+        _, values = self.req_act(acts)
+        # two acts → dict keyed '0'/'1'; bare [error] / empty → [] from _merge_response
+        if not isinstance(values, dict):
+            return []
+        link = values.get('0') or {}
+        net = values.get('1') or {}
+
+        band = self._LTE_ACTIVE_BANDS.get(self._lte_optional_int(net.get('rfInfoBand')))
+        arfcn = self._lte_optional_int(net.get('rfInfoChannel'))
+        if self._lte_optional_int(link.get('networkType')) not in (3, 7) or band is None or not arfcn:
+            return []
+
+        cell = ServingCell(
+            network_type=3,
+            band=band,
+            arfcn=arfcn,
+            rsrp=self._lte_level(net.get('rfInfoRsrp')),
+            rsrq=self._lte_level(net.get('rfInfoRsrq')),
+            rssi=self._lte_level(net.get('rfInfoRssi')),
+        )
+        self._fill_lte_cell_identity(cell)
+
+        return [cell]
+
+    def _fill_lte_cell_identity(self, cell: ServingCell) -> None:
+        if not self._lte_cell_lock_support:
+            return
+        try:
+            _, lock = self.req_act([
+                self.ActItem(self.ActItem.GET, 'LTE_CELL_LOCK', '0,0,0,0,0,0',
+                             attrs=['rfInfoCellIDLock', 'rfInfoEARFCN', 'rfInfoPCI', 'rfInfoCellID']),
+            ])
+        except ClientError:
+            # HTTP != 200 (incl. 500): same permanent latch as a missing object
+            lock = None
+        # req_act unwraps a single object to the inner dict; a wrapped {'0': {...}} is
+        # still usable — only [] / non-dict / missing rfInfoPCI means no cell lock here
+        if isinstance(lock, dict) and 'rfInfoPCI' not in lock and isinstance(lock.get('0'), dict):
+            lock = lock['0']
+        if not isinstance(lock, dict) or 'rfInfoPCI' not in lock:
+            # no cell lock on this firmware (or HTTP error): do not ask again
+            self._lte_cell_lock_support = False
+            return
+        if lock.get('rfInfoCellIDLock') == '1' or self._lte_optional_int(lock.get('rfInfoEARFCN')) != cell.arfcn:
+            return
+
+        cell.pci = self._lte_optional_int(lock.get('rfInfoPCI'))
+        # while the lock is off the firmware gives the cell identity in hex, as its status page shows it
+        cell.cell_id = self._lte_optional_int(lock.get('rfInfoCellID'), 16)
 
 
 # Class for MR series routers which supports AES cipher GCM mode
